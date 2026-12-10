@@ -5,22 +5,12 @@ core.register_node("eco_editor:button_configure", {
     light_source = 10,
     on_construct = function(pos)
         local meta = core.get_meta(pos)
-        meta:set_string("infotext", "Configure placement")
+        meta:set_string("infotext", "Configure template")
     end,
     on_punch = Promise.asyncify(function(await, pos, _, player)
         local meta = core.get_meta(pos)
         local manifest = core.parse_json(meta:get_string("manifest"))
-        local placement = eco_api.get_placement(manifest.placement)
-        local config = {}
-        if type(placement.get_configuration) == "function" then
-            config = placement.get_configuration(manifest) or {}
-        end
-
-        -- apply global config
-        local global_config = eco_template.get_common_configuration(manifest)
-        for k, v in pairs(global_config) do
-            config[k] = v
-        end
+        local config = eco_template.get_common_configuration(manifest)
 
         local categories = {}
         for _, cfg in pairs(config) do

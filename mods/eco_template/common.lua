@@ -40,23 +40,20 @@ function eco_template.create_template_from_zip(path, filename)
     if not manifest.size then
         return false, "manifest has no size in '" .. zip_filename .. "'"
     end
-    if not manifest.placement or not eco_api.get_placement(manifest.placement) then
-        return false, "unknown placement '" .. tostring(manifest.placement) .. "' in '" .. zip_filename .. "'"
-    end
 
     return eco_template.create_template(manifest, zip_filename)
 end
 
--- creates an empty template with given size and placement
-function eco_template.create_new_template(template_name, size, placement_name)
+-- creates an empty template with given size
+function eco_template.create_new_template(template_name, size)
     local name_valid, name_err = eco_template.check_template_name(template_name)
     if not name_valid then
         return false, name_err
     end
 
     local manifest = {
-        placement = placement_name,
-        size = size
+        size = size,
+        parts = {}
     }
     local zip_filename = eco_template.world_template_path .. "/" .. template_name .. ".zip"
 
@@ -80,15 +77,6 @@ function eco_template.get_common_configuration(manifest)
             value = manifest.disable_orientation,
             set = function(v)
                 manifest.disable_orientation = v
-            end
-        },
-        placement_type = {
-            name = "Placement type",
-            category = "General",
-            type = "placement_type",
-            value = manifest.placement,
-            set = function(v)
-                manifest.placement = v
             end
         }
     }

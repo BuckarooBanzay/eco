@@ -87,14 +87,14 @@ local function is_water(mapblock_pos)
     return mapblock_pos.y == water_level and height <= mapblock_pos.y
 end
 
--- list of { name = @string, template = @template } with mapgen placement, sorted by name
+-- list of { name = @string, template = @template } with a "surface" part, sorted by name
 local mapgen_templates = {}
 
 -- collect all mapgen templates (called once per generated chunk, templates can be re-registered by the editor)
 local function update_mapgen_templates()
     mapgen_templates = {}
     for name, template in pairs(eco_api.get_templates()) do
-        if template.manifest.placement == "mapgen_v1" then
+        if template:has_part("surface") then
             table.insert(mapgen_templates, { name = name, template = template })
         end
     end
@@ -224,10 +224,7 @@ core.register_on_generated(function(minp, maxp)
         local mapblock_pos = { x=x, y=y, z=z }
         local template, partname, rotation = get_template(mapblock_pos)
         if template then
-            template:place(mapblock_pos, {
-                partname = partname,
-                rotation = rotation
-            })
+            template:place_part(partname, mapblock_pos, { rotation = rotation })
         end
     end --z
     end --y

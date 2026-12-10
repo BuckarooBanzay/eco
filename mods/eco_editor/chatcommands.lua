@@ -20,40 +20,42 @@ local function split(inputstr)
   return t
 end
 
-core.register_chatcommand("eco_placements", {
-    description = "Lists all placement types",
+core.register_chatcommand("eco_parts", {
+    description = "Lists all part types",
     func = function(playername)
-        core.chat_send_player(playername, "Supported placement types:")
-        for name, placement in pairs(eco_api.get_placements()) do
+        core.chat_send_player(playername, "Place a '" .. eco_template.part_nodename .. "' node in a mapblock " ..
+            "in the editor and right-click it to select one of the part types:")
+        local names = {}
+        for name in pairs(eco_template.get_parts()) do
+            table.insert(names, name)
+        end
+        table.sort(names)
+        for _, name in ipairs(names) do
+            local part = eco_template.get_parts()[name]
             core.chat_send_player(
                 playername,
-                "* [" .. core.colorize("#00ffffff", name) .. "] " ..
-                placement.description
+                "* [" .. core.colorize("#00ffffff", name) .. "]" ..
+                (part.description and (" " .. part.description) or "")
             )
         end
     end
 })
 
 Promise.register_chatcommand("eco_create", {
-    params = "<template-name> <placement-type> <x-size> <y-size> <z-size>",
+    params = "<template-name> <x-size> <y-size> <z-size>",
     description = "Create a template",
     func = function(name, params)
         local parts = split(params)
-        if #parts ~= 5 then
+        if #parts ~= 4 then
             return true, "Invalid parameter count"
         end
 
         local template_name = parts[1]
-        local placement_name = parts[2]
         local size = {
-            x = tonumber(parts[3]),
-            y = tonumber(parts[4]),
-            z = tonumber(parts[5])
+            x = tonumber(parts[2]),
+            y = tonumber(parts[3]),
+            z = tonumber(parts[4])
         }
-
-        if not eco_api.get_placement(placement_name) then
-            return true, "Placement not found: '"..placement_name.."' use /eco_placements to list all possibilities"
-        end
 
         for _, axis in ipairs({"x","y","z"}) do
             local v = size[axis]
@@ -68,7 +70,7 @@ Promise.register_chatcommand("eco_create", {
             end
         end
 
-        local template, err = eco_template.create_new_template(template_name, size, placement_name)
+        local template, err = eco_template.create_new_template(template_name, size)
         if err then
             return true, "Create error: " .. err
         end

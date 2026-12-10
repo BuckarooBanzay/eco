@@ -1,4 +1,42 @@
 
+-- scans the template area for part markers
+-- returns a part-name -> mapblock-offset table or nil and an error message
+function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2)
+    local pos1 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos1)
+    local _, pos2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos2)
+    core.load_area(pos1, pos2)
+
+    local parts = {}
+    -- mapblock-offset-string -> part-name
+    local mapblock_parts = {}
+
+    for _, pos in ipairs(core.find_nodes_in_area(pos1, pos2, "group:eco_template_part")) do
+        local partname = core.get_meta(pos):get_string("part")
+        if partname == "" then
+            return nil, "part marker at " .. core.pos_to_string(pos) .. " is not configured (right-click it)"
+        elseif not eco_template.get_parts()[partname] then
+            return nil, "part marker at " .. core.pos_to_string(pos) .. " has an unknown part: '" .. partname .. "'"
+        else
+            local offset = vector.subtract(mapblock_lib.get_mapblock(pos), mapblock_pos1)
+            local offset_str = core.pos_to_string(offset)
+
+            if parts[partname] and not vector.equals(parts[partname], offset) then
+                return nil, "part '" .. partname .. "' is in mapblocks " ..
+                    core.pos_to_string(parts[partname]) .. " and " .. offset_str
+            end
+            if mapblock_parts[offset_str] and mapblock_parts[offset_str] ~= partname then
+                return nil, "mapblock " .. offset_str .. " has the parts '" ..
+                    mapblock_parts[offset_str] .. "' and '" .. partname .. "'"
+            end
+
+            parts[partname] = offset
+            mapblock_parts[offset_str] = partname
+        end
+    end
+
+    return parts
+end
+
 function eco_editor.save(editor_origin_pos, player)
     local save_button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.save)
     local meta = core.get_meta(save_button_pos)
@@ -6,7 +44,6 @@ function eco_editor.save(editor_origin_pos, player)
     local mapblock_pos = core.string_to_pos(meta:get_string("origin_mapblock_pos"))
     local template_size = core.string_to_pos(meta:get_string("template_size"))
     local template_name = meta:get_string("template_name")
-    --local placement_name = meta:get_string("placement_name")
 
     local playername = player:get_player_name()
     local lock_key = core.pos_to_string(mapblock_pos)
@@ -16,7 +53,7 @@ function eco_editor.save(editor_origin_pos, player)
         return
     end
 
-    local button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_placement)
+    local button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_template)
     local button_meta = core.get_meta(button_pos)
     local eco_manifest = core.parse_json(button_meta:get_string("manifest"))
     if type(eco_manifest) ~= "table" then
@@ -37,12 +74,21 @@ function eco_editor.save(editor_origin_pos, player)
     end
     --]]
 
+    local mapblock_pos1 = vector.add(mapblock_pos, 1)
+    local mapblock_pos2 = vector.add(mapblock_pos1, vector.add(template_size, -1))
+
+    -- index part markers
+    local parts, parts_err = eco_editor.collect_parts(mapblock_pos1, mapblock_pos2)
+    if not parts then
+        core.chat_send_player(playername, "Invalid part annotations, aborting save: " .. parts_err)
+        return
+    end
+    eco_manifest.parts = parts
+    eco_manifest.placement = nil
+
     local zip_filename = eco_template.world_template_path .. "/" .. template_name .. ".zip"
     -- write to a temporary file first, a failed save must not corrupt the existing template
     local tmp_filename = zip_filename .. ".tmp"
-
-    local mapblock_pos1 = vector.add(mapblock_pos, 1)
-    local mapblock_pos2 = vector.add(mapblock_pos1, vector.add(template_size, -1))
 
     local options = {
         delay = 0,

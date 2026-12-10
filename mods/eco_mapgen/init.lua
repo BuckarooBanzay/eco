@@ -1,7 +1,7 @@
 local MP = core.get_modpath(core.get_current_modname())
 
+dofile(MP .. "/parts.lua")
 dofile(MP .. "/on_generated.lua")
-dofile(MP .. "/placements/mapgen_v1.lua")
 
 -- register mapgen templates
 eco_template.register_template_path(MP .. "/templates")

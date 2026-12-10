@@ -4,6 +4,8 @@ mtt.register("eco_mapgen template registration", function(callback)
     assert(template)
     assert(template.manifest)
     assert(template.zip_filename)
+    assert(template:has_part("surface"))
+    assert(template:validate())
     callback()
 end)
 

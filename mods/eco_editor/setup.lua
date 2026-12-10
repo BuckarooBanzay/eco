@@ -18,10 +18,7 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
 
     -- place editor
     local editor_template = assert(eco_api.get_template("editor"))
-    local place_options = {
-        size = vector.add(template.manifest.size, 2)
-    }
-    await(editor_template:place(mapblock_pos, place_options))
+    await(eco_editor.place_frame(editor_template, mapblock_pos, vector.add(template.manifest.size, 2)))
 
     -- place buttons
     local editor_origin_pos = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
@@ -42,14 +39,13 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
     meta:set_string("origin_mapblock_pos", core.pos_to_string(mapblock_pos))
     meta:set_string("template_size", core.pos_to_string(template.manifest.size))
     meta:set_string("template_name", templatename)
-    meta:set_string("placement_name", template.manifest.placement)
 
     -- toggle light
     button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.toggle_light)
     core.set_node(button_pos, {name="eco_editor:button_toggle_light"})
 
-    -- configure placement
-    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_placement)
+    -- configure template
+    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_template)
     core.set_node(button_pos, {name="eco_editor:button_configure"})
     meta = core.get_meta(button_pos)
     meta:set_string("manifest", core.write_json(template.manifest))
@@ -71,15 +67,14 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
 
     --]]
 
-    if template.manifest.placement == "mapgen_v1" then
-        -- configure mapgen
-        button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_mapgen)
-        core.set_node(button_pos, {name="eco_editor:button_configure_mapgen"})
-        meta = core.get_meta(button_pos)
-        meta:set_string("editor_origin_pos", core.pos_to_string(editor_origin_pos))
-    end
+    -- configure mapgen
+    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_mapgen)
+    core.set_node(button_pos, {name="eco_editor:button_configure_mapgen"})
+    meta = core.get_meta(button_pos)
+    meta:set_string("editor_origin_pos", core.pos_to_string(editor_origin_pos))
 
     -- place template to edit (offset by +1 in every axis)
+    -- part markers are kept as-is to be visible and editable
     if catalog then
         await(catalog:deserialize_all(vector.add(mapblock_pos, 1)))
     end

@@ -32,8 +32,27 @@ mtt.register("eco_template.check_template_name", function(callback)
 end)
 
 mtt.register("eco_template.create_new_template", function(callback)
-    local template = eco_template.create_new_template("my_templ", {x=1, y=1, z=1}, "plain")
+    local template = eco_template.create_new_template("my_templ", {x=1, y=1, z=1})
     assert(template)
     assert(type(template.place) == "function")
+    assert(not template:has_part("surface"))
+    callback()
+end)
+
+mtt.register("eco_template part validation", function(callback)
+    local template = eco_template.create_template({
+        size = {x=2, y=1, z=1},
+        parts = { a = {x=1, y=0, z=0} }
+    }, "x.zip")
+    assert(template:validate())
+    assert(template:has_part("a"))
+
+    template = eco_template.create_template({
+        size = {x=2, y=1, z=1},
+        parts = { a = {x=2, y=0, z=0} }
+    }, "x.zip")
+    local ok, err = template:validate()
+    assert(not ok)
+    assert(err)
     callback()
 end)

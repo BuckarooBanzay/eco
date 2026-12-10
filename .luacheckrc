@@ -7,7 +7,6 @@ include_files = { "mods/eco_*/**/*.lua" }
 -- public api of the eco mods, listed explicitly so calls to missing functions are reported
 local eco_api = {
 	fields = {
-		"register_placement", "get_placement", "get_placements",
 		"register_template", "get_template", "get_templates"
 	}
 }
@@ -16,7 +15,8 @@ local eco_template = {
 	fields = {
 		"world_template_path", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",
-		"create_new_template", "get_common_configuration"
+		"create_new_template", "get_common_configuration",
+		"register_part", "get_parts", "part_nodename"
 	}
 }
 

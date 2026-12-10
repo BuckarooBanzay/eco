@@ -7,14 +7,14 @@ local params = {
     { name = "max_y", key = "mapgen_max_y", label = "Max y (mapblocks, empty: unlimited)" }
 }
 
--- the manifest lives in the meta of the "configure placement" button, the save button reads it from there
+-- the manifest lives in the meta of the "configure template" button, the save button reads it from there
 local function get_manifest_meta(pos)
     local meta = core.get_meta(pos)
     local editor_origin_pos = core.string_to_pos(meta:get_string("editor_origin_pos"))
     if not editor_origin_pos then
         return
     end
-    return core.get_meta(vector.add(editor_origin_pos, eco_editor.button_offsets.configure_placement))
+    return core.get_meta(vector.add(editor_origin_pos, eco_editor.button_offsets.configure_template))
 end
 
 -- parses and validates the submitted fields, returns a param-name -> number|nil table or nil and an error
