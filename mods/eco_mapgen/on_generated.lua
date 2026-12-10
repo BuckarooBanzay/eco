@@ -87,27 +87,60 @@ local function is_water(mapblock_pos)
     return mapblock_pos.y == water_level and height <= mapblock_pos.y
 end
 
-local function select_template(_temperature, _humidity) -- TODO: biome selection
-    --[[
-    local selected_score = -1
-    local selected_template
+-- list of { name = @string, template = @template } with mapgen placement, sorted by name
+local mapgen_templates = {}
 
-    for _, biome in ipairs(biomes) do
-        local score = math.abs(temperature - biome.temperature) + math.abs(humidity - biome.humidity)
-        if not selected_biome or score > selected_score then
-            selected_biome = biome
-            selected_score = score
+-- collect all mapgen templates (called once per generated chunk, templates can be re-registered by the editor)
+local function update_mapgen_templates()
+    mapgen_templates = {}
+    for name, template in pairs(eco_api.get_templates()) do
+        if template.manifest.placement == "mapgen_v1" then
+            table.insert(mapgen_templates, { name = name, template = template })
         end
     end
-    --]]
-    return eco_api.get_template("eco_mapgen_terrain_simple") -- XXX fixed template
+    -- deterministic order for equal scores
+    table.sort(mapgen_templates, function(a, b) return a.name < b.name end)
+end
+
+-- distance of a configured value to the actual one, unconfigured values get the max distance
+local function get_distance(configured, actual)
+    if type(configured) ~= "number" then
+        return 100
+    end
+    return math.abs(configured - actual)
+end
+
+-- selects the template closest to the given temperature and humidity that is allowed at the given mapblock-y
+-- templates without temperature/humidity are used as fallback
+local function select_template(temperature, humidity, y)
+    local selected_template
+    local selected_score
+
+    for _, entry in ipairs(mapgen_templates) do
+        local manifest = entry.template.manifest
+        local min_y = manifest.mapgen_min_y
+        local max_y = manifest.mapgen_max_y
+        local y_allowed = (type(min_y) ~= "number" or y >= min_y) and (type(max_y) ~= "number" or y <= max_y)
+
+        if y_allowed then
+            local score = get_distance(manifest.mapgen_temperature, temperature) +
+                get_distance(manifest.mapgen_humidity, humidity)
+
+            if not selected_score or score < selected_score then
+                selected_template = entry.template
+                selected_score = score
+            end
+        end
+    end
+
+    return selected_template
 end
 
 local function get_template(mapblock_pos)
     local height = get_height(mapblock_pos)
 
     local temperature, humidity = get_temperature_humidity(mapblock_pos)
-    local template = select_template(temperature, humidity)
+    local template = select_template(temperature, humidity, mapblock_pos.y)
 
     if is_water(mapblock_pos) then
         -- nothing above, place water building
@@ -170,6 +203,7 @@ end
 
 core.register_on_generated(function(minp, maxp)
     init_perlin()
+    update_mapgen_templates()
 
     local min_mapblock = mapblock_lib.get_mapblock(minp)
     local max_mapblock = mapblock_lib.get_mapblock(maxp)

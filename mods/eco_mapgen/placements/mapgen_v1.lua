@@ -46,6 +46,24 @@ eco_api.register_placement("mapgen_v1", {
                 set = function(v)
                     manifest.mapgen_humidity = v
                 end
+            },
+            min_y = {
+                name = "Min y (mapblocks)",
+                category = "Mapgen",
+                type = "number",
+                value = manifest.mapgen_min_y,
+                set = function(v)
+                    manifest.mapgen_min_y = v
+                end
+            },
+            max_y = {
+                name = "Max y (mapblocks)",
+                category = "Mapgen",
+                type = "number",
+                value = manifest.mapgen_max_y,
+                set = function(v)
+                    manifest.mapgen_max_y = v
+                end
             }
         }
     end,

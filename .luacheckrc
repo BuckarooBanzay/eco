@@ -8,7 +8,7 @@ include_files = { "mods/eco_*/**/*.lua" }
 local eco_api = {
 	fields = {
 		"register_placement", "get_placement", "get_placements",
-		"register_template", "get_template"
+		"register_template", "get_template", "get_templates"
 	}
 }
 

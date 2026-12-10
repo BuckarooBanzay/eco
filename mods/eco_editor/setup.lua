@@ -69,12 +69,15 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
         rotation_inv:set_list("disable_orientation", disable_orientation)
     end
 
+    --]]
+
     if template.manifest.placement == "mapgen_v1" then
         -- configure mapgen
         button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_mapgen)
         core.set_node(button_pos, {name="eco_editor:button_configure_mapgen"})
+        meta = core.get_meta(button_pos)
+        meta:set_string("editor_origin_pos", core.pos_to_string(editor_origin_pos))
     end
-    --]]
 
     -- place template to edit (offset by +1 in every axis)
     if catalog then

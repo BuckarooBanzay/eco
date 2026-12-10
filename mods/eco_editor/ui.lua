@@ -56,3 +56,11 @@ end
 function ui.listring()
     return "listring[]"
 end
+
+function ui.field(x,y,w,h,name,label,default)
+    return "field[" ..
+        x..","..y..";"..w..","..h..";" ..
+        name..";"..core.formspec_escape(label)..";"..core.formspec_escape(default or "") ..
+        "]" ..
+        "field_close_on_enter[" .. name .. ";true]"
+end
