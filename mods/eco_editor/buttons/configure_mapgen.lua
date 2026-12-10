@@ -7,7 +7,7 @@ core.register_node("eco_editor:button_configure_mapgen", {
         local meta = core.get_meta(pos)
         meta:set_string("infotext", "Configure mapgen params")
     end,
-    on_punch = Promise.asyncify(function(await, pos, _, player)
+    on_punch = Promise.asyncify(function(await, _, _, player)
         local fs = eco_editor.ui.formspec(10,11) ..
             eco_editor.ui.label(0.5,0.5,"Configure mapgen params:") ..
             -- TODO: temperature, humidity, min_y, max_y

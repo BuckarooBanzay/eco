@@ -6,7 +6,12 @@ function eco_template.register_template_path(path)
 
     -- register all templates in path
     for _, filename in ipairs(core.get_dir_list(path, false)) do
-        if string.match(filename, "[%l|%d|_]+[.]zip$") then
+        local is_zip = string.match(filename, "%.zip$")
+        local valid_name = string.match(filename, "^[%w_]+%.zip$")
+        if is_zip and not valid_name then
+            -- don't fail hard on stray files, just skip them
+            core.log("warning", "[eco] skipping template with invalid name: '" .. path .. "/" .. filename .. "'")
+        elseif valid_name then
             count = count + 1
             local template, err = eco_template.create_template_from_zip(path, filename)
             if err then

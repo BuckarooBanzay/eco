@@ -57,30 +57,47 @@ eco_api.register_placement("mapgen_v1", {
 
         local cache_key = options.partname .. "/" .. options.rotation
         template._cache = template._cache or {}
-        local cached_placement = template._cache[cache_key]
-        if not cached_placement then
-            -- create cache entry
+        local cache_entry = template._cache[cache_key]
+        if not cache_entry then
+            -- create cache entry: { fn = deserialize-function } or { err = error-message }
             local catalog, err = mapblock_lib.get_catalog(template.zip_filename)
-            if err then
-                -- something went wrong
-                return Promise.reject("Error reading zip catalog: " .. err)
+            local catalog_pos = part_mapping[options.partname]
+            local fn
+            if not catalog then
+                err = "Error reading zip catalog: " .. tostring(err)
+            elseif not catalog_pos then
+                err = "Unknown part: '" .. options.partname .. "'"
+            else
+                fn, err = catalog:prepare(catalog_pos, {
+                    transform = {
+                        rotate = {
+                            angle = options.rotation,
+                            axis = "y",
+                            disable_orientation = template.manifest.disable_orientation
+                        }
+                    }
+                })
+                if not fn then
+                    err = "Error preparing part '" .. cache_key .. "': " .. tostring(err)
+                end
             end
 
-            local catalog_pos = assert(part_mapping[options.partname])
-            local mapblock_options = {
-                transform = {
-                    rotate = {
-                        angle = options.rotation,
-                        axis = "y",
-                        disable_orientation = template.manifest.disable_orientation
-                    }
-                }
-            }
-            cached_placement = catalog:prepare(catalog_pos, mapblock_options)
-            template._cache[cache_key] = cached_placement
+            if fn then
+                cache_entry = { fn = fn }
+            else
+                -- cache the error too, to log it only once instead of once per mapblock
+                err = "[eco_mapgen] template '" .. template.zip_filename .. "': " .. err
+                core.log("error", err)
+                cache_entry = { err = err }
+            end
+            template._cache[cache_key] = cache_entry
         end
 
-        cached_placement(mapblock_pos)
+        if cache_entry.err then
+            return Promise.reject(cache_entry.err)
+        end
+
+        cache_entry.fn(mapblock_pos)
         return Promise.resolve()
     end,
     remove = function(_, mapblock_pos)

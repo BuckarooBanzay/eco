@@ -87,7 +87,7 @@ local function is_water(mapblock_pos)
     return mapblock_pos.y == water_level and height <= mapblock_pos.y
 end
 
-local function select_template(temperature, humidity)
+local function select_template(_temperature, _humidity) -- TODO: biome selection
     --[[
     local selected_score = -1
     local selected_template

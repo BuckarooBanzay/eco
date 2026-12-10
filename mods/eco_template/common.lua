@@ -1,6 +1,6 @@
 -- checks if the template name is valid
 function eco_template.check_template_name(template_name)
-    if string.match(template_name, "^[%w|_]+$") then
+    if string.match(template_name, "^[%w_]+$") then
         return true
     end
     return false, "Invalid characters in template name, allowed are: digits, letters and underscore"
@@ -17,15 +17,32 @@ function eco_template.create_template_from_zip(path, filename)
     local zip_filename = path .. "/" .. filename
 
     local f = io.open(zip_filename, "rb")
-    local z = mtzip.unzip(f)
+    if not f then
+        return false, "could not open '" .. zip_filename .. "'"
+    end
 
-    local eco_json_file = assert(z:get("eco.json"), "eco.json exists in '" .. zip_filename .. "'")
-    local manifest = core.parse_json(eco_json_file)
-    assert(manifest, "manifest is readable: '" .. zip_filename .. "'")
-    assert(manifest.size, "manifest has size: '" .. zip_filename .. "'")
-    assert(eco_api.get_placement(manifest.placement), "placement exists: '"..manifest.placement.."'")
+    local z, zip_err = mtzip.unzip(f)
+    if not z then
+        f:close()
+        return false, "could not read zip '" .. zip_filename .. "': " .. tostring(zip_err)
+    end
 
+    local eco_json_file = z:get("eco.json")
     f:close()
+    if not eco_json_file then
+        return false, "eco.json not found in '" .. zip_filename .. "'"
+    end
+
+    local manifest = core.parse_json(eco_json_file)
+    if type(manifest) ~= "table" then
+        return false, "manifest not readable in '" .. zip_filename .. "'"
+    end
+    if not manifest.size then
+        return false, "manifest has no size in '" .. zip_filename .. "'"
+    end
+    if not manifest.placement or not eco_api.get_placement(manifest.placement) then
+        return false, "unknown placement '" .. tostring(manifest.placement) .. "' in '" .. zip_filename .. "'"
+    end
 
     return eco_template.create_template(manifest, zip_filename)
 end

@@ -11,7 +11,9 @@ mtt.register("eco_template.check_template_name", function(callback)
         "/",
         "./",
         "%",
-        "()\\"
+        "()\\",
+        "a|b",
+        "my-template"
     }
 
     for _, name in ipairs(ok_names) do

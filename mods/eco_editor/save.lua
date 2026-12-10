@@ -8,16 +8,21 @@ function eco_editor.save(editor_origin_pos, player)
     local template_name = meta:get_string("template_name")
     --local placement_name = meta:get_string("placement_name")
 
-    if eco_editor.operation_active[core.pos_to_string(mapblock_pos)] then
-        core.chat_send_player(player:get_player_name(),"Operation still in progress, please await completion first")
+    local playername = player:get_player_name()
+    local lock_key = core.pos_to_string(mapblock_pos)
+
+    if eco_editor.operation_active[lock_key] then
+        core.chat_send_player(playername, "Operation still in progress, please await completion first")
         return
     end
-    -- lock operations
-    eco_editor.operation_active[core.pos_to_string(mapblock_pos)] = true
 
     local button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_placement)
     local button_meta = core.get_meta(button_pos)
     local eco_manifest = core.parse_json(button_meta:get_string("manifest"))
+    if type(eco_manifest) ~= "table" then
+        core.chat_send_player(playername, "Could not read template manifest, aborting save")
+        return
+    end
 
     --[[
     -- save rotation config
@@ -32,7 +37,9 @@ function eco_editor.save(editor_origin_pos, player)
     end
     --]]
 
-    local zip_filename = eco_api.world_template_path .. "/" .. template_name .. ".zip"
+    local zip_filename = eco_template.world_template_path .. "/" .. template_name .. ".zip"
+    -- write to a temporary file first, a failed save must not corrupt the existing template
+    local tmp_filename = zip_filename .. ".tmp"
 
     local mapblock_pos1 = vector.add(mapblock_pos, 1)
     local mapblock_pos2 = vector.add(mapblock_pos1, vector.add(template_size, -1))
@@ -44,25 +51,54 @@ function eco_editor.save(editor_origin_pos, player)
             meta:set_string("infotext", "Saving: " .. math.floor(p*100) .. "%")
         end
     }
-    core.chat_send_player(player:get_player_name(), "Starting to save template '" .. template_name .. "'")
-    local f = io.open(zip_filename, "wb")
+
+    local f = io.open(tmp_filename, "wb")
+    if not f then
+        core.chat_send_player(playername, "Could not open '" .. tmp_filename .. "' for writing")
+        return
+    end
     local z = mtzip.zip(f)
 
+    -- lock operations
+    eco_editor.operation_active[lock_key] = true
+    core.chat_send_player(playername, "Starting to save template '" .. template_name .. "'")
+
+    local file_closed = false
     Promise.async(function(await)
         await(mapblock_lib.serialize_area_to_zip(z, mapblock_pos1, mapblock_pos2, options))
 
         z:add("eco.json", core.write_json(eco_manifest))
         z:close()
         f:close()
+        file_closed = true
+
+        -- replace the old template (atomic on posix)
+        local ok, rename_err = os.rename(tmp_filename, zip_filename)
+        if not ok then
+            -- os.rename does not overwrite existing files on all platforms (windows)
+            os.remove(zip_filename)
+            ok, rename_err = os.rename(tmp_filename, zip_filename)
+        end
+        if not ok then
+            error("could not move '" .. tmp_filename .. "' to '" .. zip_filename .. "': " .. tostring(rename_err), 0)
+        end
 
         -- reload templates from world path
-        eco_api.register_template_path(eco_api.world_template_path)
+        eco_template.register_template_path(eco_template.world_template_path)
 
-        core.chat_send_player(player:get_player_name(), "Template saved in '" .. zip_filename .. "'")
+        core.chat_send_player(playername, "Template saved in '" .. zip_filename .. "'")
+    end):catch(function(err)
+        if not file_closed then
+            f:close()
+            os.remove(tmp_filename)
+        end
+        core.log("error", "[eco_editor] saving template '" .. template_name .. "' failed: " .. tostring(err))
+        core.chat_send_player(playername, "Saving template '" .. template_name .. "' failed: " .. tostring(err))
+    end):finally(function()
         meta = core.get_meta(save_button_pos)
         meta:set_string("infotext", "Save")
 
         -- unlock operations
-        eco_editor.operation_active[core.pos_to_string(mapblock_pos)] = false
+        eco_editor.operation_active[lock_key] = nil
     end)
 end
