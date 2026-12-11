@@ -28,6 +28,11 @@ files["mods/mapblock_template"] = {
 	read_globals = { "mapblock_lib", "mtt", "mtzip", "Promise" }
 }
 
+files["mods/eco_map"] = {
+	globals = { "eco_map" },
+	read_globals = { "mapblock_lib", "mtt" }
+}
+
 files["mods/eco_mapgen"] = {
 	globals = { "eco_mapgen" },
 	read_globals = { mapblock_template = mapblock_template, "mapblock_lib", "Promise", "mtt" }
