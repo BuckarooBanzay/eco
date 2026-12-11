@@ -3,7 +3,7 @@ Promise.register_chatcommand("eco_edit", {
     params = "<template-name>",
     description = "Edit a template",
     func = function(name, params)
-        local template = eco_api.get_template(params)
+        local template = mapblock_template.get_template(params)
         if not template then
             return true, "Template '" .. params .. "' not found"
         end
@@ -23,12 +23,12 @@ end
 core.register_chatcommand("eco_parts", {
     description = "Lists all part types",
     func = function(playername)
-        core.chat_send_player(playername, "Place a '" .. eco_template.part_nodename .. "' node in a mapblock " ..
+        core.chat_send_player(playername, "Place a '" .. mapblock_template.part_nodename .. "' node in a mapblock " ..
             "in the editor and right-click it to select one of the part types:")
         -- group -> sorted list of parts
         local grouped = {}
         local group_names = {}
-        for _, part in pairs(eco_template.get_parts()) do
+        for _, part in pairs(mapblock_template.get_parts()) do
             if not grouped[part.group] then
                 grouped[part.group] = {}
                 table.insert(group_names, part.group)
@@ -38,7 +38,7 @@ core.register_chatcommand("eco_parts", {
         table.sort(group_names)
 
         for _, group_name in ipairs(group_names) do
-            local group = eco_template.get_part_groups()[group_name]
+            local group = mapblock_template.get_part_groups()[group_name]
             core.chat_send_player(
                 playername,
                 core.colorize("#ffff00ff", group_name) ..
@@ -86,7 +86,7 @@ Promise.register_chatcommand("eco_create", {
             end
         end
 
-        local template, err = eco_template.create_new_template(template_name, size)
+        local template, err = mapblock_template.create_new_template(template_name, size)
         if err then
             return true, "Create error: " .. err
         end

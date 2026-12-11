@@ -1,5 +1,5 @@
 -- checks if the template name is valid
-function eco_template.check_template_name(template_name)
+function mapblock_template.check_template_name(template_name)
     if string.match(template_name, "^[%w_]+$") then
         return true
     end
@@ -7,9 +7,9 @@ function eco_template.check_template_name(template_name)
 end
 
 -- creates a new template instance from the given path and filename (zip)
-function eco_template.create_template_from_zip(path, filename)
+function mapblock_template.create_template_from_zip(path, filename)
     local template_name = string.sub(filename, 1, #filename - 4) -- ".zip"
-    local name_valid, name_err = eco_template.check_template_name(template_name)
+    local name_valid, name_err = mapblock_template.check_template_name(template_name)
     if not name_valid then
         return false, name_err
     end
@@ -41,12 +41,12 @@ function eco_template.create_template_from_zip(path, filename)
         return false, "manifest has no size in '" .. zip_filename .. "'"
     end
 
-    return eco_template.create_template(manifest, zip_filename)
+    return mapblock_template.create_template(manifest, zip_filename)
 end
 
 -- creates an empty template with given size
-function eco_template.create_new_template(template_name, size)
-    local name_valid, name_err = eco_template.check_template_name(template_name)
+function mapblock_template.create_new_template(template_name, size)
+    local name_valid, name_err = mapblock_template.check_template_name(template_name)
     if not name_valid then
         return false, name_err
     end
@@ -55,9 +55,9 @@ function eco_template.create_new_template(template_name, size)
         size = size,
         parts = {}
     }
-    local zip_filename = eco_template.world_template_path .. "/" .. template_name .. ".zip"
+    local zip_filename = mapblock_template.world_template_path .. "/" .. template_name .. ".zip"
 
-    local template = eco_template.create_template(manifest, zip_filename)
+    local template = mapblock_template.create_template(manifest, zip_filename)
 
     local _, err = template:validate()
     if err then

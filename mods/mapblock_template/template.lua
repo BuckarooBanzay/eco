@@ -1,8 +1,8 @@
 local Template = {}
 local Template_mt = { __index = Template }
 
--- part markers are replaced with air on placement
-local replace = { [eco_template.part_nodename] = "air" }
+-- part markers are replaced with air on placement (mapblock_lib also matches aliased legacy names)
+local replace = { [mapblock_template.part_nodename] = "air" }
 
 -- returns a metadata callback that removes the metadata of replaced part markers and places their
 -- replacement node if configured, rotated by the given angle around the y-axis like the rest of the part
@@ -12,7 +12,7 @@ local function create_on_metadata(rotation, disable_orientation)
         if content_id ~= core.CONTENT_AIR then
             return
         end
-        local replacement = eco_template.get_part_replacement(meta)
+        local replacement = mapblock_template.get_part_replacement(meta)
         meta:from_table(nil)
         if replacement then
             local param2 = 0
@@ -104,7 +104,7 @@ function Template:place_part(partname, mapblock_pos, options)
             cache_entry = { fn = fn }
         else
             -- cache the error too, to log it only once instead of once per placement
-            err = "[eco_template] template '" .. self.zip_filename .. "': " .. err
+            err = "[mapblock_template] template '" .. self.zip_filename .. "': " .. err
             core.log("error", err)
             cache_entry = { err = err }
         end
@@ -147,7 +147,7 @@ function Template:validate()
 end
 
 -- creates a new template instance from the given manifest and zip-filename
-function eco_template.create_template(manifest, zip_filename)
+function mapblock_template.create_template(manifest, zip_filename)
     local self = {
         manifest = manifest,
         zip_filename = zip_filename

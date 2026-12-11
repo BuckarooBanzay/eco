@@ -6,7 +6,7 @@ The type defines the available params and optionally the part group the template
 In the editor the type is configured with the config node in the staging area (see eco_editor).
 
 Example:
-eco_template.register_template_type("mapgen_v1", {
+mapblock_template.register_template_type("mapgen_v1", {
     description = "mapgen terrain",
     part_group = "mapgen",
     params = {
@@ -21,13 +21,13 @@ local template_types = {}
 
 local param_types = { integer = true, string = true }
 
-function eco_template.register_template_type(name, def)
+function mapblock_template.register_template_type(name, def)
     assert(type(name) == "string" and string.match(name, "^[%w_%-]+$"),
         "invalid template type name: '" .. tostring(name) .. "'")
     assert(not template_types[name], "template type already registered: '" .. name .. "'")
     def = def or {}
     if def.part_group then
-        assert(eco_template.get_part_groups()[def.part_group],
+        assert(mapblock_template.get_part_groups()[def.part_group],
             "unknown part group '" .. tostring(def.part_group) .. "' for template type '" .. name .. "'")
     end
 
@@ -55,13 +55,13 @@ function eco_template.register_template_type(name, def)
     }
 end
 
-function eco_template.get_template_types()
+function mapblock_template.get_template_types()
     return template_types
 end
 
 -- parses and validates the raw param values (param-name -> string|number|nil, for example formspec fields)
 -- returns a param-name -> value table or nil and an error message
-function eco_template.parse_template_params(typename, raw)
+function mapblock_template.parse_template_params(typename, raw)
     local def = template_types[typename]
     if not def then
         return nil, "unknown template type: '" .. tostring(typename) .. "'"

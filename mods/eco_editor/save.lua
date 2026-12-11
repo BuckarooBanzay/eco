@@ -27,7 +27,7 @@ function eco_editor.collect_config(origin_mapblock_pos, template_size)
         return nil, "template config node at " .. core.pos_to_string(found_pos) ..
             " is not configured (right-click it)"
     end
-    local params, err = eco_template.parse_template_params(typename, raw)
+    local params, err = mapblock_template.parse_template_params(typename, raw)
     if not params then
         return nil, "template config node at " .. core.pos_to_string(found_pos) .. ": " .. err
     end
@@ -46,15 +46,15 @@ function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
     -- mapblock-offset-string -> part-name
     local mapblock_parts = {}
 
-    for _, pos in ipairs(core.find_nodes_in_area(pos1, pos2, "group:eco_template_part")) do
+    for _, pos in ipairs(core.find_nodes_in_area(pos1, pos2, "group:mapblock_template_part")) do
         local partname = core.get_meta(pos):get_string("part")
         if partname == "" then
             return nil, "part marker at " .. core.pos_to_string(pos) .. " is not configured (right-click it)"
-        elseif not eco_template.get_parts()[partname] then
+        elseif not mapblock_template.get_parts()[partname] then
             return nil, "part marker at " .. core.pos_to_string(pos) .. " has an unknown part: '" .. partname .. "'"
-        elseif part_group and eco_template.get_parts()[partname].group ~= part_group then
+        elseif part_group and mapblock_template.get_parts()[partname].group ~= part_group then
             return nil, "part '" .. partname .. "' at " .. core.pos_to_string(pos) .. " (group " ..
-                eco_template.get_parts()[partname].group .. ") is not allowed, only parts of the group '" ..
+                mapblock_template.get_parts()[partname].group .. ") is not allowed, only parts of the group '" ..
                 part_group .. "' can be used with this template type"
         else
             local offset = vector.subtract(mapblock_lib.get_mapblock(pos), mapblock_pos1)
@@ -113,7 +113,7 @@ function eco_editor.save(editor_origin_pos, player)
     if config then
         eco_manifest.type = config.type
         eco_manifest.params = config.params
-        part_group = eco_template.get_template_types()[config.type].part_group
+        part_group = mapblock_template.get_template_types()[config.type].part_group
     else
         eco_manifest.type = nil
         eco_manifest.params = nil
@@ -128,7 +128,7 @@ function eco_editor.save(editor_origin_pos, player)
     eco_manifest.parts = parts
     eco_manifest.placement = nil
 
-    local zip_filename = eco_template.world_template_path .. "/" .. template_name .. ".zip"
+    local zip_filename = mapblock_template.world_template_path .. "/" .. template_name .. ".zip"
     -- write to a temporary file first, a failed save must not corrupt the existing template
     local tmp_filename = zip_filename .. ".tmp"
 
@@ -172,7 +172,7 @@ function eco_editor.save(editor_origin_pos, player)
         end
 
         -- reload templates from world path
-        eco_template.register_template_path(eco_template.world_template_path)
+        mapblock_template.register_template_path(mapblock_template.world_template_path)
 
         core.chat_send_player(playername, "Template saved in '" .. zip_filename .. "'")
     end):catch(function(err)

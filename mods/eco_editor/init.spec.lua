@@ -8,11 +8,11 @@ local _, max_pos = mapblock_lib.get_mapblock_bounds_from_mapblock(max_mapblock)
 mtt.emerge_area(min_pos, max_pos)
 
 mtt.register("eco_editor frame placement", function(callback)
-    local template = assert(eco_api.get_template("editor"))
+    local template = assert(mapblock_template.get_template("editor"))
     eco_editor.place_frame(template, frame_mapblock, frame_size):next(function()
         -- frame nodes are placed, markers are replaced with air
         assert(#core.find_nodes_in_area(min_pos, max_pos, "eco:desert_stone_block") > 0)
-        assert(#core.find_nodes_in_area(min_pos, max_pos, "group:eco_template_part") == 0)
+        assert(#core.find_nodes_in_area(min_pos, max_pos, "group:mapblock_template_part") == 0)
         assert(#core.find_nodes_with_meta(min_pos, max_pos) == 0)
         -- staging floor in every lower corner
         local max_x, max_z = frame_size.x - 1, frame_size.z - 1
@@ -32,13 +32,13 @@ mtt.register("eco_editor collect_parts", function(callback)
     local mb2 = {x=11, y=0, z=10}
     local p1, p2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mb1)
     local _, p3 = mapblock_lib.get_mapblock_bounds_from_mapblock(mb2)
-    for _, pos in ipairs(core.find_nodes_in_area(p1, p3, "group:eco_template_part")) do
+    for _, pos in ipairs(core.find_nodes_in_area(p1, p3, "group:mapblock_template_part")) do
         core.remove_node(pos)
     end
 
     -- unconfigured marker
     local marker_pos = vector.add(p2, {x=1, y=0, z=0}) -- first node of mb2
-    core.set_node(marker_pos, {name=eco_template.part_nodename})
+    core.set_node(marker_pos, {name=mapblock_template.part_nodename})
     local parts, err = eco_editor.collect_parts(mb1, mb2)
     assert(not parts)
     assert(err)
@@ -66,11 +66,11 @@ mtt.register("eco_editor part replacement node", function(callback)
 
     -- marker with a replacement node and one without
     local marker_pos = vector.add(src_min, offset)
-    core.set_node(marker_pos, { name = eco_template.part_nodename })
+    core.set_node(marker_pos, { name = mapblock_template.part_nodename })
     local meta = core.get_meta(marker_pos)
     meta:set_string("part", "surface")
     meta:get_inventory():set_stack("replacement", 1, "eco:desert_stone_brick")
-    core.set_node(vector.add(marker_pos, 1), { name = eco_template.part_nodename })
+    core.set_node(vector.add(marker_pos, 1), { name = mapblock_template.part_nodename })
     -- regular facedir node as reference for the rotation
     core.set_node(vector.add(src_min, {x=10, y=4, z=2}), { name = "eco:desert_stone_brick", param2 = 0 })
 
@@ -82,7 +82,7 @@ mtt.register("eco_editor part replacement node", function(callback)
         z:close()
         f:close()
 
-        template = eco_template.create_template({
+        template = mapblock_template.create_template({
             size = {x=1, y=1, z=1},
             parts = { surface = {x=0, y=0, z=0} }
         }, zip_filename)
@@ -92,7 +92,7 @@ mtt.register("eco_editor part replacement node", function(callback)
         local node = core.get_node(pos)
         assert(node.name == "eco:desert_stone_brick" and node.param2 == 0)
         assert(core.get_node(vector.add(pos, 1)).name == "air")
-        assert(#core.find_nodes_in_area(dst_min, dst_max, "group:eco_template_part") == 0)
+        assert(#core.find_nodes_in_area(dst_min, dst_max, "group:mapblock_template_part") == 0)
         assert(#core.find_nodes_with_meta(dst_min, dst_max) == 0)
 
         return template:place_part("surface", replacement_dst_rotated, { rotation = 90 })
@@ -164,7 +164,7 @@ mtt.register("eco_editor collect_parts part group restriction", function(callbac
     local mb = {x=30, y=0, z=31}
     local p1, p2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mb)
     local marker_pos = vector.add(p1, 1)
-    core.set_node(marker_pos, { name = eco_template.part_nodename })
+    core.set_node(marker_pos, { name = mapblock_template.part_nodename })
     core.get_meta(marker_pos):set_string("part", "corner_lower")
 
     assert(eco_editor.collect_parts(mb, mb))
@@ -172,7 +172,7 @@ mtt.register("eco_editor collect_parts part group restriction", function(callbac
     local parts, err = eco_editor.collect_parts(mb, mb, "mapgen")
     assert(not parts and err)
 
-    for _, pos in ipairs(core.find_nodes_in_area(p1, p2, "group:eco_template_part")) do
+    for _, pos in ipairs(core.find_nodes_in_area(p1, p2, "group:mapblock_template_part")) do
         core.remove_node(pos)
     end
     callback()

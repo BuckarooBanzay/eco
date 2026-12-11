@@ -2,17 +2,12 @@
 std = "min+minetest"
 
 -- only lint the game's own mods, not the git submodules
-include_files = { "mods/eco_*/**/*.lua" }
+include_files = { "mods/eco_*/**/*.lua", "mods/mapblock_template/**/*.lua" }
 
--- public api of the eco mods, listed explicitly so calls to missing functions are reported
-local eco_api = {
+-- public api of the template mod, listed explicitly so calls to missing functions are reported
+local mapblock_template = {
 	fields = {
-		"register_template", "get_template", "get_templates"
-	}
-}
-
-local eco_template = {
-	fields = {
+		"register_template", "get_template", "get_templates",
 		"world_template_path", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",
 		"create_new_template",
@@ -27,23 +22,19 @@ read_globals = {
 	"core"
 }
 
-files["mods/eco_api"] = {
-	globals = { "eco_api" }
-}
-
-files["mods/eco_template"] = {
-	globals = { "eco_template" },
-	read_globals = { eco_api = eco_api, "mapblock_lib", "mtt", "mtzip", "Promise" }
+files["mods/mapblock_template"] = {
+	globals = { "mapblock_template" },
+	read_globals = { "mapblock_lib", "mtt", "mtzip", "Promise" }
 }
 
 files["mods/eco_editor"] = {
 	globals = { "eco_editor" },
-	read_globals = { eco_api = eco_api, eco_template = eco_template, "mapblock_lib", "mtt", "Promise", "mtzip" }
+	read_globals = { mapblock_template = mapblock_template, "mapblock_lib", "mtt", "Promise", "mtzip" }
 }
 
 files["mods/eco_mapgen"] = {
 	globals = { "eco_mapgen" },
-	read_globals = { eco_api = eco_api, eco_template = eco_template, "mapblock_lib", "Promise", "mtt" }
+	read_globals = { mapblock_template = mapblock_template, "mapblock_lib", "Promise", "mtt" }
 }
 
 files["mods/eco_nodes"] = {

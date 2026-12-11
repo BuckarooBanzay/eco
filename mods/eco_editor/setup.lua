@@ -17,7 +17,7 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
     end
 
     -- place editor
-    local editor_template = assert(eco_api.get_template("editor"))
+    local editor_template = assert(mapblock_template.get_template("editor"))
     await(eco_editor.place_frame(editor_template, mapblock_pos, vector.add(template.manifest.size, 2)))
 
     -- place buttons

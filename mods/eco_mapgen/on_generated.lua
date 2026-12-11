@@ -93,7 +93,7 @@ local mapgen_templates = {}
 -- collect all mapgen templates (called once per generated chunk, templates can be re-registered by the editor)
 local function update_mapgen_templates()
     mapgen_templates = {}
-    for name, template in pairs(eco_api.get_templates()) do
+    for name, template in pairs(mapblock_template.get_templates()) do
         if template:get_type() == "mapgen_v1" and template:has_part("surface") then
             table.insert(mapgen_templates, { name = name, template = template })
         end

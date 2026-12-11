@@ -2,7 +2,7 @@
 Part markers
 
 A template is a set of mapblocks, each mapblock can be annotated with a part type by placing
-the marker node (eco_template:part) anywhere inside it in the editor and selecting the part type
+the marker node (mapblock_template:part) anywhere inside it in the editor and selecting the part type
 with a right-click (stored in the node metadata as "part").
 On save the markers are indexed into `manifest.parts` (part-name -> mapblock offset).
 The markers stay in the saved mapblocks and are replaced with air on placement, or with the node
@@ -13,8 +13,8 @@ presentation: part names are globally unique and stored without their group.
 Parts registered without a group end up in the "other" group.
 --]]
 
-local nodename = "eco_template:part"
-eco_template.part_nodename = nodename
+local nodename = "mapblock_template:part"
+mapblock_template.part_nodename = nodename
 
 local default_group = "other"
 
@@ -29,7 +29,7 @@ local function check_name(kind, name)
         "invalid " .. kind .. " name: '" .. tostring(name) .. "'")
 end
 
-function eco_template.register_part_group(name, def)
+function mapblock_template.register_part_group(name, def)
     check_name("part group", name)
     assert(not part_groups[name], "part group already registered: '" .. name .. "'")
     def = def or {}
@@ -39,13 +39,13 @@ function eco_template.register_part_group(name, def)
     }
 end
 
-function eco_template.get_part_groups()
+function mapblock_template.get_part_groups()
     return part_groups
 end
 
-eco_template.register_part_group(default_group, { description = "ungrouped parts" })
+mapblock_template.register_part_group(default_group, { description = "ungrouped parts" })
 
-function eco_template.register_part(name, def)
+function mapblock_template.register_part(name, def)
     check_name("part", name)
     assert(not parts[name], "part already registered: '" .. name .. "'")
     def = def or {}
@@ -58,7 +58,7 @@ function eco_template.register_part(name, def)
     }
 end
 
-function eco_template.get_parts()
+function mapblock_template.get_parts()
     return parts
 end
 
@@ -91,7 +91,7 @@ end
 local replacement_list = "replacement"
 
 -- returns the node to place instead of air for the given marker metadata or nil
-function eco_template.get_part_replacement(meta)
+function mapblock_template.get_part_replacement(meta)
     local stack = meta:get_inventory():get_stack(replacement_list, 1)
     local name = stack:get_name()
     if name ~= "" and core.registered_nodes[name] then
@@ -109,7 +109,7 @@ local function update_infotext(meta)
         local description = part.description and (" (" .. part.description .. ")") or ""
         infotext = "Part: " .. part.group .. "/" .. partname .. description
     end
-    local replacement = eco_template.get_part_replacement(meta)
+    local replacement = mapblock_template.get_part_replacement(meta)
     if replacement then
         infotext = infotext .. "\nPlaced as: " .. replacement
     end
@@ -173,10 +173,10 @@ local function show_formspec(playername, pos, group, partname)
     core.show_formspec(playername, nodename, get_formspec(pos, group, partname))
 end
 
-core.register_node(":" .. nodename, {
+core.register_node(nodename, {
     description = "Template part marker (right-click to configure)",
     tiles = {"eco_steel_block.png^[colorize:#ff00ff:180"},
-    groups = { eco_template_part = 1, cracky = 3 },
+    groups = { mapblock_template_part = 1, cracky = 3 },
     on_construct = function(pos)
         local meta = core.get_meta(pos)
         ensure_inventory(meta)
@@ -208,6 +208,9 @@ core.register_node(":" .. nodename, {
         show_formspec(playername, pos, group, partname)
     end
 })
+
+-- name before the merge into mapblock_template, still used in older templates
+core.register_alias("eco_template:part", nodename)
 
 core.register_on_player_receive_fields(function(player, formname, fields)
     if formname ~= nodename then

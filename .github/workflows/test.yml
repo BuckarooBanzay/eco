@@ -10,4 +10,4 @@ jobs:
     - uses: buckaroobanzay/mtt@main
       with:
         test_mode: game
-        mtt_filter: "eco_api,eco_mapgen"
+        mtt_filter: "mapblock_template,eco_editor,eco_mapgen"

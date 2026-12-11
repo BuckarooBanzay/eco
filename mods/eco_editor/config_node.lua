@@ -2,7 +2,7 @@
 Template type configuration
 
 The config node can only be placed on the staging floor of the editor frame (part of the "editor" template),
-right-clicking it allows to select the template type and its params (see eco_template.register_template_type).
+right-clicking it allows to select the template type and its params (see mapblock_template.register_template_type).
 On save the config node is read from the staging floor into `manifest.type` and `manifest.params`,
 on setup it is placed on the staging floor if the template has a type.
 --]]
@@ -22,7 +22,7 @@ core.register_node(staging_nodename, {
 -- returns the sorted type names
 local function get_sorted_type_names()
     local names = {}
-    for name in pairs(eco_template.get_template_types()) do
+    for name in pairs(mapblock_template.get_template_types()) do
         table.insert(names, name)
     end
     table.sort(names)
@@ -41,7 +41,7 @@ end
 
 local function update_infotext(meta)
     local typename = eco_editor.get_config(meta)
-    local def = eco_template.get_template_types()[typename]
+    local def = mapblock_template.get_template_types()[typename]
     local infotext
     if not def then
         infotext = "Template type: (unset), right-click to configure"
@@ -71,7 +71,7 @@ local function get_formspec(typename, values)
             selected = i
         end
     end
-    local def = eco_template.get_template_types()[type_names[selected]]
+    local def = mapblock_template.get_template_types()[type_names[selected]]
     local params = def and def.params or {}
 
     local height = 4.5 + #params * 1.3
@@ -99,7 +99,7 @@ end
 local open_formspecs = {}
 
 local function show_formspec(playername, pos, typename, values)
-    if typename == "" or not eco_template.get_template_types()[typename] then
+    if typename == "" or not mapblock_template.get_template_types()[typename] then
         typename = get_sorted_type_names()[1]
     end
     open_formspecs[playername] = { pos = pos, type = typename }
@@ -165,7 +165,7 @@ core.register_on_player_receive_fields(function(player, formname, fields)
     if not fields.save then
         -- type selection changed: show the params of the new type
         if not fields.quit and fields.type and fields.type ~= state.type and
-                eco_template.get_template_types()[fields.type] then
+                mapblock_template.get_template_types()[fields.type] then
             show_formspec(playername, state.pos, fields.type)
         end
         return true
@@ -178,7 +178,7 @@ core.register_on_player_receive_fields(function(player, formname, fields)
 
     -- the type dropdown could have been changed without re-render, use the submitted one
     local typename = fields.type
-    local def = eco_template.get_template_types()[typename or ""]
+    local def = mapblock_template.get_template_types()[typename or ""]
     if not def then
         core.chat_send_player(playername, "Unknown template type: '" .. tostring(typename) .. "'")
         return true
@@ -191,7 +191,7 @@ core.register_on_player_receive_fields(function(player, formname, fields)
         end
     end
 
-    local params, err = eco_template.parse_template_params(typename, raw)
+    local params, err = mapblock_template.parse_template_params(typename, raw)
     if not params then
         core.chat_send_player(playername, "Invalid template params: " .. err)
         return true

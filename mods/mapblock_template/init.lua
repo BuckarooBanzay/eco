@@ -1,8 +1,9 @@
 local MP = core.get_modpath(core.get_current_modname())
 
-eco_template = {
+mapblock_template = {
     world_template_path = core.get_worldpath() .. "/templates"
 }
+dofile(MP .. "/registry.lua")
 dofile(MP .. "/parts.lua")
 dofile(MP .. "/types.lua")
 dofile(MP .. "/template.lua")

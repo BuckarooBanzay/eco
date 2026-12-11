@@ -9,5 +9,5 @@ read_globals = {
 	"core",
 
 	-- mods
-	"eco_api", "eco_template", "mapblock_lib", "Promise", "mtt"
+	"mapblock_template", "mapblock_lib", "Promise", "mtt"
 }

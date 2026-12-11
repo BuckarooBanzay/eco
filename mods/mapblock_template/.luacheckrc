@@ -1,7 +1,7 @@
 std="min+minetest"
 
 globals = {
-	"eco_template"
+	"mapblock_template"
 }
 
 read_globals = {
@@ -9,5 +9,5 @@ read_globals = {
 	"core",
 	
 	-- mods
-	"eco_api", "mapblock_lib", "mtt", "mtzip", "Promise"
+	"mapblock_lib", "mtt", "mtzip", "Promise"
 }
