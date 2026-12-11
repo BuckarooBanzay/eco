@@ -12,6 +12,8 @@ dofile(MP .. "/types.lua")
 dofile(MP .. "/template.lua")
 dofile(MP .. "/discover.lua")
 dofile(MP .. "/common.lua")
+dofile(MP .. "/preview.lua")
+dofile(MP .. "/tool.lua")
 dofile(MP .. "/editor/init.lua")
 
 if core.get_modpath("mtt") and mtt.enabled then
@@ -20,4 +22,5 @@ if core.get_modpath("mtt") and mtt.enabled then
     dofile(MP .. "/parts.spec.lua")
     dofile(MP .. "/types.spec.lua")
     dofile(MP .. "/privs.spec.lua")
+    dofile(MP .. "/tool.spec.lua")
 end

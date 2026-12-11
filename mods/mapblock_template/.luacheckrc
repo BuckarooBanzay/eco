@@ -9,5 +9,5 @@ read_globals = {
 	"core",
 	
 	-- mods
-	"mapblock_lib", "mtt", "mtzip", "Promise"
+	"mapblock_lib", "mtt", "mtzip", "Promise", "wield_events"
 }
