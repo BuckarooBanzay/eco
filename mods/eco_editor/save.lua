@@ -100,19 +100,6 @@ function eco_editor.save(editor_origin_pos, player)
         return
     end
 
-    --[[
-    -- save rotation config
-    eco_manifest.disable_rotation = nil
-    eco_manifest.disable_orientation = {}
-    local rotation_meta = core.get_meta(vector.add(editor_origin_pos, eco_editor.button_offsets.configure_rotation))
-    local rotation_inv = rotation_meta:get_inventory()
-    for _, item in ipairs(rotation_inv:get_list("disable_orientation")) do
-        if not item:is_empty() then
-            eco_manifest.disable_orientation[item:get_name()] = true
-        end
-    end
-    --]]
-
     local mapblock_pos1 = vector.add(mapblock_pos, 1)
     local mapblock_pos2 = vector.add(mapblock_pos1, vector.add(template_size, -1))
 

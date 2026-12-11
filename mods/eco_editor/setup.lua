@@ -45,23 +45,6 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
     button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.toggle_light)
     core.set_node(button_pos, {name="eco_editor:button_toggle_light"})
 
-    --[[
-    -- configure rotation
-    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_rotation)
-    core.set_node(button_pos, {name="eco_editor:button_configure_rotation"})
-
-    if template.manifest.disable_orientation then
-        local rotation_meta = core.get_meta(vector.add(editor_origin_pos, eco_editor.button_offsets.configure_rotation))
-        local rotation_inv = rotation_meta:get_inventory()
-        local disable_orientation = {}
-        for name in pairs(template.manifest.disable_orientation) do
-            table.insert(disable_orientation, ItemStack(name))
-        end
-        rotation_inv:set_list("disable_orientation", disable_orientation)
-    end
-
-    --]]
-
     -- template config node on the staging floor of the origin corner
     if template.manifest.type then
         local _, origin_max = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
