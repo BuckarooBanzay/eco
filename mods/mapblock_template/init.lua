@@ -5,6 +5,7 @@ mapblock_template = {
     -- template manifest in the zip file
     manifest_filename = "template.json"
 }
+dofile(MP .. "/privs.lua")
 dofile(MP .. "/registry.lua")
 dofile(MP .. "/parts.lua")
 dofile(MP .. "/types.lua")
@@ -18,4 +19,5 @@ if core.get_modpath("mtt") and mtt.enabled then
     dofile(MP .. "/common.spec.lua")
     dofile(MP .. "/parts.spec.lua")
     dofile(MP .. "/types.spec.lua")
+    dofile(MP .. "/privs.spec.lua")
 end

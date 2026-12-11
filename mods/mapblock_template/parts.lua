@@ -182,9 +182,18 @@ core.register_node(nodename, {
         ensure_inventory(meta)
         update_infotext(meta)
     end,
-    allow_metadata_inventory_put = function(_, _, _, stack)
+    allow_metadata_inventory_put = function(_, _, _, stack, player)
+        if not core.check_player_privs(player, mapblock_template.priv) then
+            return 0
+        end
         -- only nodes can be placed, a single one is enough
         return core.registered_nodes[stack:get_name()] and 1 or 0
+    end,
+    allow_metadata_inventory_take = function(_, _, _, stack, player)
+        if not core.check_player_privs(player, mapblock_template.priv) then
+            return 0
+        end
+        return stack:get_count()
     end,
     allow_metadata_inventory_move = function()
         return 0
@@ -196,10 +205,10 @@ core.register_node(nodename, {
         update_infotext(core.get_meta(pos))
     end,
     on_rightclick = function(pos, _, player)
-        local playername = player and player:get_player_name()
-        if not playername or playername == "" then
+        if not mapblock_template.check_priv(player) then
             return
         end
+        local playername = player:get_player_name()
         local meta = core.get_meta(pos)
         ensure_inventory(meta)
         local partname = meta:get_string("part")
@@ -232,6 +241,11 @@ core.register_on_player_receive_fields(function(player, formname, fields)
         if not fields.quit and fields.group and fields.group ~= state.group and part_groups[fields.group] then
             show_formspec(playername, state.pos, fields.group)
         end
+        return true
+    end
+
+    -- the privilege could have been revoked in the meantime
+    if not mapblock_template.check_priv(player) then
         return true
     end
 

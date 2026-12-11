@@ -138,10 +138,10 @@ core.register_node(config_nodename, {
         return core.item_place_node(itemstack, placer, pointed_thing)
     end,
     on_rightclick = function(pos, _, player)
-        local playername = player and player:get_player_name()
-        if not playername or playername == "" then
+        if not mapblock_template.check_priv(player) then
             return
         end
+        local playername = player:get_player_name()
         local typename, params = mapblock_template.editor.get_config(core.get_meta(pos))
         show_formspec(playername, pos, typename, params)
     end
@@ -168,6 +168,11 @@ core.register_on_player_receive_fields(function(player, formname, fields)
                 mapblock_template.get_template_types()[fields.type] then
             show_formspec(playername, state.pos, fields.type)
         end
+        return true
+    end
+
+    -- the privilege could have been revoked in the meantime
+    if not mapblock_template.check_priv(player) then
         return true
     end
 

@@ -36,6 +36,9 @@ core.register_node("mapblock_template:button_exit", {
         meta:set_string("infotext", "Exit")
     end,
     on_punch = function(pos, _, player)
+        if not mapblock_template.check_priv(player) then
+            return
+        end
         local meta = core.get_meta(pos)
         local playername = player:get_player_name()
 
@@ -53,7 +56,8 @@ core.register_node("mapblock_template:button_exit", {
             end
             -- player could have left in the meantime
             player = core.get_player_by_name(playername)
-            if player then
+            -- the privilege could have been revoked in the meantime
+            if player and mapblock_template.check_priv(player) then
                 -- re-checks for running operations (a save could have been started in the meantime)
                 mapblock_template.editor.exit(mapblock_pos1, template_size, player)
             end

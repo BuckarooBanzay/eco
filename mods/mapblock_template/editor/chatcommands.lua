@@ -2,6 +2,7 @@
 Promise.register_chatcommand("template_edit", {
     params = "<template-name>",
     description = "Edit a template",
+    privs = { [mapblock_template.priv] = true },
     func = function(name, params)
         local template = mapblock_template.get_template(params)
         if not template then
@@ -60,6 +61,7 @@ core.register_chatcommand("template_parts", {
 Promise.register_chatcommand("template_create", {
     params = "<template-name> <x-size> <y-size> <z-size>",
     description = "Create a template",
+    privs = { [mapblock_template.priv] = true },
     func = function(name, params)
         local parts = split(params)
         if #parts ~= 4 then

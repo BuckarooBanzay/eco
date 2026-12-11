@@ -7,6 +7,7 @@ include_files = { "mods/eco_*/**/*.lua", "mods/mapblock_template/**/*.lua" }
 -- public api of the template mod, listed explicitly so calls to missing functions are reported
 local mapblock_template = {
 	fields = {
+		"priv", "check_priv",
 		"register_template", "get_template", "get_templates",
 		"world_template_path", "manifest_filename", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",

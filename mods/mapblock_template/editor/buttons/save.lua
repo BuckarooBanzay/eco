@@ -8,6 +8,9 @@ core.register_node("mapblock_template:button_save", {
         meta:set_string("infotext", "Save")
     end,
     on_punch = function(pos, _, player)
+        if not mapblock_template.check_priv(player) then
+            return
+        end
         local meta = core.get_meta(pos)
 
         local editor_origin_pos = core.string_to_pos(meta:get_string("editor_origin_pos"))
