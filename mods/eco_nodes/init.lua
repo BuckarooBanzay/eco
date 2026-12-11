@@ -19,3 +19,10 @@ dofile(MP .. "/trees.lua")
 dofile(MP .. "/stones.lua")
 dofile(MP .. "/liquids.lua")
 dofile(MP .. "/plants.lua")
+
+-- templates
+dofile(MP .. "/templates.lua")
+
+if minetest.get_modpath("mtt") and mtt.enabled then
+    dofile(MP .. "/init.spec.lua")
+end
