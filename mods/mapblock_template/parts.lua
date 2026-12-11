@@ -11,6 +11,9 @@ in the marker's "replacement" inventory slot (saved with the node metadata in th
 Parts are organized in groups (for example "mapgen" or "9slice"), the group is only used for
 presentation: part names are globally unique and stored without their group.
 Parts registered without a group end up in the "other" group.
+
+A part can span multiple mapblocks vertically (`height`, default 1): the marker is placed in the
+lowest mapblock, the mapblocks above it belong to the part too and must not contain other markers.
 --]]
 
 local nodename = "mapblock_template:part"
@@ -21,7 +24,7 @@ local default_group = "other"
 -- name -> { name = @string, description = @string|nil }
 local part_groups = {}
 
--- name -> { name = @string, group = @string, description = @string|nil }
+-- name -> { name = @string, group = @string, description = @string|nil, height = @number }
 local parts = {}
 
 local function check_name(kind, name)
@@ -51,15 +54,25 @@ function mapblock_template.register_part(name, def)
     def = def or {}
     local group = def.group or default_group
     assert(part_groups[group], "unknown part group '" .. tostring(group) .. "' for part '" .. name .. "'")
+    local height = def.height or 1
+    assert(type(height) == "number" and height >= 1 and height == math.floor(height),
+        "invalid height for part '" .. name .. "': " .. tostring(def.height))
     parts[name] = {
         name = name,
         group = group,
-        description = def.description
+        description = def.description,
+        height = height
     }
 end
 
 function mapblock_template.get_parts()
     return parts
+end
+
+-- returns the height of the given part in mapblocks (1 for unknown parts)
+function mapblock_template.get_part_height(name)
+    local part = parts[name]
+    return part and part.height or 1
 end
 
 -- returns the sorted names of all groups with at least one part
@@ -108,6 +121,9 @@ local function update_infotext(meta)
     else
         local description = part.description and (" (" .. part.description .. ")") or ""
         infotext = "Part: " .. part.group .. "/" .. partname .. description
+        if part.height > 1 then
+            infotext = infotext .. "\nHeight: " .. part.height .. " mapblocks (this one and the ones above)"
+        end
     end
     local replacement = mapblock_template.get_part_replacement(meta)
     if replacement then
@@ -176,7 +192,7 @@ end
 core.register_node(nodename, {
     description = "Template part marker (right-click to configure)",
     tiles = {"mapblock_template_base.png^[colorize:#ff00ff:180"},
-    groups = { mapblock_template_part = 1, cracky = 3 },
+    groups = { mapblock_template_part = 1, cracky = 1 },
     on_construct = function(pos)
         local meta = core.get_meta(pos)
         ensure_inventory(meta)

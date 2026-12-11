@@ -65,6 +65,7 @@ function Template:get_params()
 end
 
 -- place a single annotated part of the template, part markers are replaced with air or their replacement node
+-- parts with a height > 1 are placed from the given mapblock upwards
 -- options: { rotation = 0|90|180|270 }
 function Template:place_part(partname, mapblock_pos, options)
     assert(partname)
@@ -75,33 +76,40 @@ function Template:place_part(partname, mapblock_pos, options)
     self._cache = self._cache or {}
     local cache_entry = self._cache[cache_key]
     if not cache_entry then
-        -- create cache entry: { fn = deserialize-function } or { err = error-message }
+        -- create cache entry: { fns = list of deserialize-functions, bottom up } or { err = error-message }
         local catalog, err = mapblock_lib.get_catalog(self.zip_filename)
         local catalog_pos = self:get_part_pos(partname)
-        local fn
+        local fns
         if not catalog then
             err = "Error reading zip catalog: " .. tostring(err)
         elseif not catalog_pos then
             err = "Part not annotated: '" .. partname .. "'"
         else
-            fn, err = catalog:prepare(catalog_pos, {
-                on_metadata = create_on_metadata(rotation, self.manifest.disable_orientation),
-                transform = {
-                    replace = replace,
-                    rotate = {
-                        angle = rotation,
-                        axis = "y",
-                        disable_orientation = self.manifest.disable_orientation
+            fns = {}
+            for y = 0, mapblock_template.get_part_height(partname) - 1 do
+                local fn, prepare_err = catalog:prepare(vector.add(catalog_pos, {x=0, y=y, z=0}), {
+                    on_metadata = create_on_metadata(rotation, self.manifest.disable_orientation),
+                    transform = {
+                        replace = replace,
+                        rotate = {
+                            angle = rotation,
+                            axis = "y",
+                            disable_orientation = self.manifest.disable_orientation
+                        }
                     }
-                }
-            })
-            if not fn then
-                err = "Error preparing part '" .. cache_key .. "': " .. tostring(err)
+                })
+                if not fn then
+                    fns = nil
+                    err = "Error preparing part '" .. cache_key .. "' (mapblock " .. y .. "): " ..
+                        tostring(prepare_err)
+                    break
+                end
+                table.insert(fns, fn)
             end
         end
 
-        if fn then
-            cache_entry = { fn = fn }
+        if fns then
+            cache_entry = { fns = fns }
         else
             -- cache the error too, to log it only once instead of once per placement
             err = "[mapblock_template] template '" .. self.zip_filename .. "': " .. err
@@ -115,7 +123,9 @@ function Template:place_part(partname, mapblock_pos, options)
         return Promise.reject(cache_entry.err)
     end
 
-    cache_entry.fn(mapblock_pos)
+    for y, fn in ipairs(cache_entry.fns) do
+        fn(vector.add(mapblock_pos, {x=0, y=y-1, z=0}))
+    end
     return Promise.resolve()
 end
 
@@ -141,6 +151,9 @@ function Template:validate()
             if type(v) ~= "number" or v < 0 or v >= size[axis] then
                 return false, "part '" .. partname .. "' out of template bounds"
             end
+        end
+        if pos.y + mapblock_template.get_part_height(partname) > size.y then
+            return false, "part '" .. partname .. "' exceeds the template height"
         end
     end
     return true

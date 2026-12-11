@@ -74,6 +74,23 @@ function mapblock_template.editor.collect_parts(mapblock_pos1, mapblock_pos2, pa
         end
     end
 
+    -- parts higher than one mapblock: the mapblocks above must be inside the template and free of other parts
+    local max_y = mapblock_pos2.y - mapblock_pos1.y
+    for partname, offset in pairs(parts) do
+        local height = mapblock_template.get_part_height(partname)
+        if offset.y + height - 1 > max_y then
+            return nil, "part '" .. partname .. "' in mapblock " .. core.pos_to_string(offset) .. " is " ..
+                height .. " mapblocks high and exceeds the template height"
+        end
+        for y = 1, height - 1 do
+            local above_str = core.pos_to_string(vector.add(offset, {x=0, y=y, z=0}))
+            if mapblock_parts[above_str] then
+                return nil, "mapblock " .. above_str .. " belongs to the " .. height .. " mapblocks high part '" ..
+                    partname .. "' but has the part '" .. mapblock_parts[above_str] .. "'"
+            end
+        end
+    end
+
     return parts
 end
 

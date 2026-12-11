@@ -51,7 +51,8 @@ core.register_chatcommand("template_parts", {
                 core.chat_send_player(
                     playername,
                     "  * [" .. core.colorize("#00ffffff", part.name) .. "]" ..
-                    (part.description and (" " .. part.description) or "")
+                    (part.description and (" " .. part.description) or "") ..
+                    (part.height > 1 and (" (" .. part.height .. " mapblocks high)") or "")
                 )
             end
         end

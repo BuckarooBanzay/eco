@@ -12,7 +12,7 @@ local mapblock_template = {
 		"world_template_path", "manifest_filename", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",
 		"create_new_template",
-		"register_part", "get_parts", "part_nodename",
+		"register_part", "get_parts", "get_part_height", "part_nodename",
 		"register_part_group", "get_part_groups", "get_part_replacement",
 		"register_template_type", "get_template_types", "parse_template_params"
 	}
@@ -35,5 +35,5 @@ files["mods/eco_mapgen"] = {
 
 files["mods/eco_nodes"] = {
 	globals = { "eco_nodes" },
-	read_globals = { "stairsplus", "unifieddyes" }
+	read_globals = { mapblock_template = mapblock_template, "stairsplus", "unifieddyes", "mtt" }
 }
