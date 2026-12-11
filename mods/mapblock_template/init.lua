@@ -1,7 +1,9 @@
 local MP = core.get_modpath(core.get_current_modname())
 
 mapblock_template = {
-    world_template_path = core.get_worldpath() .. "/templates"
+    world_template_path = core.get_worldpath() .. "/templates",
+    -- template manifest in the zip file
+    manifest_filename = "template.json"
 }
 dofile(MP .. "/registry.lua")
 dofile(MP .. "/parts.lua")

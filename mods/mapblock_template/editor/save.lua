@@ -155,7 +155,7 @@ function mapblock_template.editor.save(editor_origin_pos, player)
     Promise.async(function(await)
         await(mapblock_lib.serialize_area_to_zip(z, mapblock_pos1, mapblock_pos2, options))
 
-        z:add("eco.json", core.write_json(manifest))
+        z:add(mapblock_template.manifest_filename, core.write_json(manifest))
         z:close()
         f:close()
         file_closed = true

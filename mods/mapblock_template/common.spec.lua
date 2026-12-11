@@ -56,3 +56,25 @@ mtt.register("mapblock_template part validation", function(callback)
     assert(err)
     callback()
 end)
+
+mtt.register("mapblock_template.create_template_from_zip (manifest names)", function(callback)
+    local path = core.get_worldpath()
+    local manifest = { size = {x=1, y=2, z=3}, parts = {} }
+
+    -- current and legacy (eco.json) manifest name
+    for _, manifest_filename in ipairs({ mapblock_template.manifest_filename, "eco.json" }) do
+        local filename = "spec_manifest_name.zip"
+        local f = assert(io.open(path .. "/" .. filename, "wb"))
+        local z = mtzip.zip(f)
+        z:add(manifest_filename, core.write_json(manifest))
+        z:close()
+        f:close()
+
+        local template, err = mapblock_template.create_template_from_zip(path, filename)
+        assert(template, err)
+        assert(template.manifest.size.z == 3, manifest_filename)
+        os.remove(path .. "/" .. filename)
+    end
+
+    callback()
+end)

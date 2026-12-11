@@ -8,7 +8,7 @@ include_files = { "mods/eco_*/**/*.lua", "mods/mapblock_template/**/*.lua" }
 local mapblock_template = {
 	fields = {
 		"register_template", "get_template", "get_templates",
-		"world_template_path", "register_template_path",
+		"world_template_path", "manifest_filename", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",
 		"create_new_template",
 		"register_part", "get_parts", "part_nodename",

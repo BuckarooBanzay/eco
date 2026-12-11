@@ -27,13 +27,17 @@ function mapblock_template.create_template_from_zip(path, filename)
         return false, "could not read zip '" .. zip_filename .. "': " .. tostring(zip_err)
     end
 
-    local eco_json_file = z:get("eco.json")
+    local manifest_json = z:get(mapblock_template.manifest_filename)
+    if not manifest_json then
+        -- manifest name before the merge into mapblock_template
+        manifest_json = z:get("eco.json")
+    end
     f:close()
-    if not eco_json_file then
-        return false, "eco.json not found in '" .. zip_filename .. "'"
+    if not manifest_json then
+        return false, mapblock_template.manifest_filename .. " not found in '" .. zip_filename .. "'"
     end
 
-    local manifest = core.parse_json(eco_json_file)
+    local manifest = core.parse_json(manifest_json)
     if type(manifest) ~= "table" then
         return false, "manifest not readable in '" .. zip_filename .. "'"
     end
