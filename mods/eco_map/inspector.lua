@@ -2,7 +2,7 @@
 Data storage inspector tool
 
 Shows the data storage entry of the pointed mapblock as a preview:
-* green: the area of the tracked part with "<type> / <part>"
+* green: the area of the tracked part with "<type> / <part>, <rotation>°"
 * grey: no entry
 * left-click: print the raw entry to the chat
 --]]
@@ -10,7 +10,7 @@ Shows the data storage entry of the pointed mapblock as a preview:
 local toolname = "eco_map:inspector"
 
 -- distance to the pointed mapblock in mapblocks
-local pointed_distance = 10
+local pointed_distance = 2
 
 -- returns the lowest and highest mapblock of the entry at the given mapblock, a description and the raw data
 function eco_map.get_inspector_info(mapblock_pos)
@@ -21,7 +21,7 @@ function eco_map.get_inspector_info(mapblock_pos)
 
     local height = mapblock_template.get_part_height(data.part)
     local top = vector.add(origin, {x=0, y=height-1, z=0})
-    local text = (data.type or "untyped") .. " / " .. tostring(data.part)
+    local text = string.format("%s / %s, %d°", data.type or "untyped", tostring(data.part), data.rotation or 0)
     if not vector.equals(origin, mapblock_pos) then
         text = text .. " (origin " .. core.pos_to_string(origin) .. ")"
     end

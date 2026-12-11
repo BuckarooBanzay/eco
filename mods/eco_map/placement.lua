@@ -1,5 +1,5 @@
 -- tracks placed template parts in the data storage:
--- the lowest mapblock of a part holds { type = <template type>, part = <partname> },
+-- the lowest mapblock of a part holds { type = <template type>, part = <partname>, rotation = 0|90|180|270 },
 -- the mapblocks above it (parts with a height > 1) link to it
 local store = eco_map.data_storage
 
@@ -15,7 +15,7 @@ function eco_map.remove_entry(mapblock_pos)
     store:set(mapblock_pos, nil)
 end
 
-mapblock_template.register_on_place_part(function(template, partname, mapblock_pos)
+mapblock_template.register_on_place_part(function(template, partname, mapblock_pos, options)
     local height = mapblock_template.get_part_height(partname)
 
     -- remove overlapped entries first to not leave stale links behind
@@ -23,7 +23,11 @@ mapblock_template.register_on_place_part(function(template, partname, mapblock_p
         eco_map.remove_entry(vector.add(mapblock_pos, {x=0, y=y, z=0}))
     end
 
-    store:set(mapblock_pos, { type = template:get_type(), part = partname })
+    store:set(mapblock_pos, {
+        type = template:get_type(),
+        part = partname,
+        rotation = options and options.rotation or 0
+    })
     for y = 1, height - 1 do
         store:set(vector.add(mapblock_pos, {x=0, y=y, z=0}), mapblock_lib.create_data_link(mapblock_pos))
     end
