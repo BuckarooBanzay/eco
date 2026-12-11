@@ -10,10 +10,10 @@ core.register_node("eco_editor:button_toggle_light", {
     on_punch = function(_, _, player)
         local ratio = player:get_day_night_ratio()
         -- no override (nil) or dark: full brightness, otherwise: dark
-        if not ratio or ratio < 1 then
-            ratio = 1
-        else
+        if not ratio or ratio > 0 then
             ratio = 0
+        else
+            ratio = 1
         end
         player:override_day_night_ratio(ratio)
     end
