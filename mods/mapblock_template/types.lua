@@ -3,7 +3,7 @@ Template types
 
 A template can have a type (stored in `manifest.type`) with type-specific params (`manifest.params`).
 The type defines the available params and optionally the part group the template's parts must belong to.
-In the editor the type is configured with the config node in the staging area (see eco_editor).
+In the editor the type is configured with the config node in the staging area (see editor/config_node.lua).
 
 Example:
 mapblock_template.register_template_type("mapgen_v1", {

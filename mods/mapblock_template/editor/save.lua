@@ -2,14 +2,14 @@
 -- scans the staging floor in the 4 lower corners of the editor frame for the template config node
 -- origin_mapblock_pos: frame origin, template_size: size of the template (frame is 2 mapblocks larger)
 -- returns { type = @string, params = @table }, false if there is no config node or nil and an error message
-function eco_editor.collect_config(origin_mapblock_pos, template_size)
+function mapblock_template.editor.collect_config(origin_mapblock_pos, template_size)
     local max_x, max_z = template_size.x + 1, template_size.z + 1
     local found_pos
     for _, corner in ipairs({ {x=0, z=0}, {x=0, z=max_z}, {x=max_x, z=max_z}, {x=max_x, z=0} }) do
         local mapblock_pos = vector.add(origin_mapblock_pos, {x=corner.x, y=0, z=corner.z})
         local pos1, pos2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
         core.load_area(pos1, pos2)
-        for _, pos in ipairs(core.find_nodes_in_area(pos1, pos2, eco_editor.config_nodename)) do
+        for _, pos in ipairs(core.find_nodes_in_area(pos1, pos2, mapblock_template.editor.config_nodename)) do
             if found_pos then
                 return nil, "multiple template config nodes found at " .. core.pos_to_string(found_pos) ..
                     " and " .. core.pos_to_string(pos)
@@ -22,7 +22,7 @@ function eco_editor.collect_config(origin_mapblock_pos, template_size)
         return false
     end
 
-    local typename, raw = eco_editor.get_config(core.get_meta(found_pos))
+    local typename, raw = mapblock_template.editor.get_config(core.get_meta(found_pos))
     if typename == "" then
         return nil, "template config node at " .. core.pos_to_string(found_pos) ..
             " is not configured (right-click it)"
@@ -37,7 +37,7 @@ end
 -- scans the template area for part markers
 -- part_group: if set, only parts of this group are allowed
 -- returns a part-name -> mapblock-offset table or nil and an error message
-function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
+function mapblock_template.editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
     local pos1 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos1)
     local _, pos2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos2)
     core.load_area(pos1, pos2)
@@ -77,8 +77,8 @@ function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
     return parts
 end
 
-function eco_editor.save(editor_origin_pos, player)
-    local save_button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.save)
+function mapblock_template.editor.save(editor_origin_pos, player)
+    local save_button_pos = vector.add(editor_origin_pos, mapblock_template.editor.button_offsets.save)
     local meta = core.get_meta(save_button_pos)
 
     local mapblock_pos = core.string_to_pos(meta:get_string("origin_mapblock_pos"))
@@ -88,14 +88,14 @@ function eco_editor.save(editor_origin_pos, player)
     local playername = player:get_player_name()
     local lock_key = core.pos_to_string(mapblock_pos)
 
-    if eco_editor.operation_active[lock_key] then
+    if mapblock_template.editor.operation_active[lock_key] then
         core.chat_send_player(playername, "Operation still in progress, please await completion first")
         return
     end
 
     -- manifest of the template as loaded, stored in the save button
-    local eco_manifest = core.parse_json(meta:get_string("manifest"))
-    if type(eco_manifest) ~= "table" then
+    local manifest = core.parse_json(meta:get_string("manifest"))
+    if type(manifest) ~= "table" then
         core.chat_send_player(playername, "Could not read template manifest, aborting save")
         return
     end
@@ -104,29 +104,29 @@ function eco_editor.save(editor_origin_pos, player)
     local mapblock_pos2 = vector.add(mapblock_pos1, vector.add(template_size, -1))
 
     -- template type and params
-    local config, config_err = eco_editor.collect_config(mapblock_pos, template_size)
+    local config, config_err = mapblock_template.editor.collect_config(mapblock_pos, template_size)
     if config == nil then
         core.chat_send_player(playername, "Invalid template config, aborting save: " .. config_err)
         return
     end
     local part_group
     if config then
-        eco_manifest.type = config.type
-        eco_manifest.params = config.params
+        manifest.type = config.type
+        manifest.params = config.params
         part_group = mapblock_template.get_template_types()[config.type].part_group
     else
-        eco_manifest.type = nil
-        eco_manifest.params = nil
+        manifest.type = nil
+        manifest.params = nil
     end
 
     -- index part markers
-    local parts, parts_err = eco_editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
+    local parts, parts_err = mapblock_template.editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
     if not parts then
         core.chat_send_player(playername, "Invalid part annotations, aborting save: " .. parts_err)
         return
     end
-    eco_manifest.parts = parts
-    eco_manifest.placement = nil
+    manifest.parts = parts
+    manifest.placement = nil
 
     local zip_filename = mapblock_template.world_template_path .. "/" .. template_name .. ".zip"
     -- write to a temporary file first, a failed save must not corrupt the existing template
@@ -148,14 +148,14 @@ function eco_editor.save(editor_origin_pos, player)
     local z = mtzip.zip(f)
 
     -- lock operations
-    eco_editor.operation_active[lock_key] = true
+    mapblock_template.editor.operation_active[lock_key] = true
     core.chat_send_player(playername, "Starting to save template '" .. template_name .. "'")
 
     local file_closed = false
     Promise.async(function(await)
         await(mapblock_lib.serialize_area_to_zip(z, mapblock_pos1, mapblock_pos2, options))
 
-        z:add("eco.json", core.write_json(eco_manifest))
+        z:add("eco.json", core.write_json(manifest))
         z:close()
         f:close()
         file_closed = true
@@ -180,13 +180,13 @@ function eco_editor.save(editor_origin_pos, player)
             f:close()
             os.remove(tmp_filename)
         end
-        core.log("error", "[eco_editor] saving template '" .. template_name .. "' failed: " .. tostring(err))
+        core.log("error", "[mapblock_template] saving template '" .. template_name .. "' failed: " .. tostring(err))
         core.chat_send_player(playername, "Saving template '" .. template_name .. "' failed: " .. tostring(err))
     end):finally(function()
         meta = core.get_meta(save_button_pos)
         meta:set_string("infotext", "Save")
 
         -- unlock operations
-        eco_editor.operation_active[lock_key] = nil
+        mapblock_template.editor.operation_active[lock_key] = nil
     end)
 end

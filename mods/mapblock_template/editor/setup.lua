@@ -1,5 +1,5 @@
 
-eco_editor.setup = Promise.asyncify(function(await, playername, templatename, template)
+mapblock_template.editor.setup = Promise.asyncify(function(await, playername, templatename, template)
     -- TODO: find an unoccupied area and use that
     local player = core.get_player_by_name(playername)
     local pos = player:get_pos()
@@ -18,22 +18,22 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
 
     -- place editor
     local editor_template = assert(mapblock_template.get_template("editor"))
-    await(eco_editor.place_frame(editor_template, mapblock_pos, vector.add(template.manifest.size, 2)))
+    await(mapblock_template.editor.place_frame(editor_template, mapblock_pos, vector.add(template.manifest.size, 2)))
 
     -- place buttons
     local editor_origin_pos = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
 
     -- exit
-    local button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.exit)
-    core.set_node(button_pos, {name="eco_editor:button_exit"})
+    local button_pos = vector.add(editor_origin_pos, mapblock_template.editor.button_offsets.exit)
+    core.set_node(button_pos, {name="mapblock_template:button_exit"})
     local meta = core.get_meta(button_pos)
     meta:set_string("origin_mapblock_pos", core.pos_to_string(mapblock_pos))
     meta:set_string("template_size", core.pos_to_string(template.manifest.size))
     meta:set_string("template_name", templatename)
 
     -- save
-    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.save)
-    core.set_node(button_pos, {name="eco_editor:button_save"})
+    button_pos = vector.add(editor_origin_pos, mapblock_template.editor.button_offsets.save)
+    core.set_node(button_pos, {name="mapblock_template:button_save"})
     meta = core.get_meta(button_pos)
     meta:set_string("editor_origin_pos", core.pos_to_string(editor_origin_pos))
     meta:set_string("origin_mapblock_pos", core.pos_to_string(mapblock_pos))
@@ -42,17 +42,18 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
     meta:set_string("manifest", core.write_json(template.manifest))
 
     -- toggle light
-    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.toggle_light)
-    core.set_node(button_pos, {name="eco_editor:button_toggle_light"})
+    button_pos = vector.add(editor_origin_pos, mapblock_template.editor.button_offsets.toggle_light)
+    core.set_node(button_pos, {name="mapblock_template:button_toggle_light"})
 
     -- template config node on the staging floor of the origin corner
     if template.manifest.type then
         local _, origin_max = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
-        local floor_pos = core.find_nodes_in_area(editor_origin_pos, origin_max, eco_editor.staging_nodename)[1]
+        local floor_pos = core.find_nodes_in_area(editor_origin_pos, origin_max,
+            mapblock_template.editor.staging_nodename)[1]
         if floor_pos then
             local config_pos = vector.add(floor_pos, {x=0, y=1, z=0})
-            core.set_node(config_pos, {name=eco_editor.config_nodename})
-            eco_editor.set_config(config_pos, template.manifest.type, template.manifest.params)
+            core.set_node(config_pos, {name=mapblock_template.editor.config_nodename})
+            mapblock_template.editor.set_config(config_pos, template.manifest.type, template.manifest.params)
         else
             core.chat_send_player(playername, "No staging floor found in the editor frame, " ..
                 "template type '" .. template.manifest.type .. "' can't be configured and is lost on save")

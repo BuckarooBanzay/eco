@@ -9,6 +9,7 @@ dofile(MP .. "/types.lua")
 dofile(MP .. "/template.lua")
 dofile(MP .. "/discover.lua")
 dofile(MP .. "/common.lua")
+dofile(MP .. "/editor/init.lua")
 
 if core.get_modpath("mtt") and mtt.enabled then
     dofile(MP .. "/template.spec.lua")

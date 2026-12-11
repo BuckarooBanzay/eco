@@ -1,7 +1,7 @@
 
 -- namespace
 local ui = {}
-eco_editor.ui = ui
+mapblock_template.editor.ui = ui
 
 function ui.formspec(w, h)
     return [[
@@ -9,7 +9,7 @@ function ui.formspec(w, h)
         size[]] .. w .. [[,]] .. h .. [[]
         no_prepend[]
         bgcolor[;neither;]
-        background9[0,0;0,0;eco_editor_button_square_flat.png;true;8]
+        background9[0,0;0,0;mapblock_template_button_square_flat.png;true;8]
     ]]
 end
 
@@ -20,17 +20,17 @@ end
 function ui.button_exit(x,y,w,h,name,label)
     return "image_button_exit[" ..
         x..","..y..";"..w..","..h..";" ..
-        "eco_editor_button_rectangle_depth_border.png;" ..
+        "mapblock_template_button_rectangle_depth_border.png;" ..
         name..";"..label..";" ..
         "true;false;" ..
-        "eco_editor_button_rectangle_border.png" ..
+        "mapblock_template_button_rectangle_border.png" ..
         "]"
 end
 
 function ui.checkbox_on(x,y,name)
     return "image_button_exit[" ..
         x..","..y..";0.6,0.6;" ..
-        "eco_editor_check_square_grey_checkmark.png;" ..
+        "mapblock_template_check_square_grey_checkmark.png;" ..
         name..";;" ..
         "true;false;" ..
         "]"
@@ -39,7 +39,7 @@ end
 function ui.checkbox_off(x,y,name)
     return "image_button_exit[" ..
         x..","..y..";0.6,0.6;" ..
-        "eco_editor_check_square_grey.png;" ..
+        "mapblock_template_check_square_grey.png;" ..
         name..";;" ..
         "true;false;" ..
         "]"

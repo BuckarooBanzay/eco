@@ -7,10 +7,10 @@ On save the config node is read from the staging floor into `manifest.type` and 
 on setup it is placed on the staging floor if the template has a type.
 --]]
 
-local staging_nodename = "eco_editor:staging_floor"
-local config_nodename = "eco_editor:template_config"
-eco_editor.staging_nodename = staging_nodename
-eco_editor.config_nodename = config_nodename
+local staging_nodename = "mapblock_template:staging_floor"
+local config_nodename = "mapblock_template:config"
+mapblock_template.editor.staging_nodename = staging_nodename
+mapblock_template.editor.config_nodename = config_nodename
 
 core.register_node(staging_nodename, {
     description = "Editor staging floor (template config node can be placed on top)",
@@ -30,7 +30,7 @@ local function get_sorted_type_names()
 end
 
 -- returns the stored type name ("" if unset) and params table
-function eco_editor.get_config(meta)
+function mapblock_template.editor.get_config(meta)
     local json = meta:get_string("params")
     local params = json ~= "" and core.parse_json(json)
     if type(params) ~= "table" then
@@ -40,7 +40,7 @@ function eco_editor.get_config(meta)
 end
 
 local function update_infotext(meta)
-    local typename = eco_editor.get_config(meta)
+    local typename = mapblock_template.editor.get_config(meta)
     local def = mapblock_template.get_template_types()[typename]
     local infotext
     if not def then
@@ -54,7 +54,7 @@ local function update_infotext(meta)
 end
 
 -- stores the template type and params in the config node at the given position
-function eco_editor.set_config(pos, typename, params)
+function mapblock_template.editor.set_config(pos, typename, params)
     local meta = core.get_meta(pos)
     meta:set_string("type", typename or "")
     meta:set_string("params", core.write_json(params or {}))
@@ -108,7 +108,7 @@ end
 
 core.register_node(config_nodename, {
     description = "Template config (place on the editor staging floor, right-click to configure)",
-    tiles = {eco_editor.button_base_texture .. "^eco_editor_configure_mapgen.png"},
+    tiles = {mapblock_template.editor.button_base_texture .. "^mapblock_template_configure_mapgen.png"},
     groups = { cracky = 3 },
     light_source = 10,
     on_construct = function(pos)
@@ -142,7 +142,7 @@ core.register_node(config_nodename, {
         if not playername or playername == "" then
             return
         end
-        local typename, params = eco_editor.get_config(core.get_meta(pos))
+        local typename, params = mapblock_template.editor.get_config(core.get_meta(pos))
         show_formspec(playername, pos, typename, params)
     end
 })
@@ -197,7 +197,7 @@ core.register_on_player_receive_fields(function(player, formname, fields)
         return true
     end
 
-    eco_editor.set_config(state.pos, typename, params)
+    mapblock_template.editor.set_config(state.pos, typename, params)
     core.chat_send_player(playername, "Template config updated, save the template to persist it")
     return true
 end)
@@ -205,7 +205,3 @@ end)
 core.register_on_leaveplayer(function(player)
     open_formspecs[player:get_player_name()] = nil
 end)
-
--- removed buttons (the mapgen button has been replaced by the config node)
-core.register_alias("eco_editor:button_configure_mapgen", "air")
-core.register_alias("eco_editor:button_configure", "air")

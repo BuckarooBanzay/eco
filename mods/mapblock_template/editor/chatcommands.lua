@@ -1,5 +1,5 @@
 
-Promise.register_chatcommand("eco_edit", {
+Promise.register_chatcommand("template_edit", {
     params = "<template-name>",
     description = "Edit a template",
     func = function(name, params)
@@ -8,7 +8,7 @@ Promise.register_chatcommand("eco_edit", {
             return true, "Template '" .. params .. "' not found"
         end
 
-        return eco_editor.setup(name, params, template)
+        return mapblock_template.editor.setup(name, params, template)
     end
 })
 
@@ -20,7 +20,7 @@ local function split(inputstr)
   return t
 end
 
-core.register_chatcommand("eco_parts", {
+core.register_chatcommand("template_parts", {
     description = "Lists all part types",
     func = function(playername)
         core.chat_send_player(playername, "Place a '" .. mapblock_template.part_nodename .. "' node in a mapblock " ..
@@ -57,7 +57,7 @@ core.register_chatcommand("eco_parts", {
     end
 })
 
-Promise.register_chatcommand("eco_create", {
+Promise.register_chatcommand("template_create", {
     params = "<template-name> <x-size> <y-size> <z-size>",
     description = "Create a template",
     func = function(name, params)
@@ -92,9 +92,9 @@ Promise.register_chatcommand("eco_create", {
         end
 
         -- start editor
-        return eco_editor.setup(name, template_name, template)
+        return mapblock_template.editor.setup(name, template_name, template)
     end
 })
 
 
--- TODO: /eco_remove <template-name>
+-- TODO: /template_remove <template-name>

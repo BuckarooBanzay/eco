@@ -1,7 +1,7 @@
 
 -- removes the editor and the template in it
-function eco_editor.exit(mapblock_pos1, template_size, player)
-    if eco_editor.operation_active[core.pos_to_string(mapblock_pos1)] then
+function mapblock_template.editor.exit(mapblock_pos1, template_size, player)
+    if mapblock_template.editor.operation_active[core.pos_to_string(mapblock_pos1)] then
         core.chat_send_player(player:get_player_name(),"Operation still in progress, please await completion first")
         return
     end
@@ -20,15 +20,15 @@ function eco_editor.exit(mapblock_pos1, template_size, player)
 end
 
 local function get_confirm_formspec()
-    local ui = eco_editor.ui
+    local ui = mapblock_template.editor.ui
     return ui.formspec(8, 3) ..
         ui.label(0.5, 0.6, "Exit the editor? Unsaved changes are lost.") ..
         ui.button_exit(0.5, 1.5, 3.4, 0.8, "exit", "Exit") ..
         ui.button_exit(4.1, 1.5, 3.4, 0.8, "cancel", "Cancel")
 end
 
-core.register_node("eco_editor:button_exit", {
-    tiles = {eco_editor.button_base_texture .. "^eco_editor_exit.png"},
+core.register_node("mapblock_template:button_exit", {
+    tiles = {mapblock_template.editor.button_base_texture .. "^mapblock_template_exit.png"},
     groups = { not_in_creative_inventory = 1 },
     light_source = 10,
     on_construct = function(pos)
@@ -42,7 +42,7 @@ core.register_node("eco_editor:button_exit", {
         local mapblock_pos1 = core.string_to_pos(meta:get_string("origin_mapblock_pos"))
         local template_size = core.string_to_pos(meta:get_string("template_size"))
 
-        if eco_editor.operation_active[core.pos_to_string(mapblock_pos1)] then
+        if mapblock_template.editor.operation_active[core.pos_to_string(mapblock_pos1)] then
             core.chat_send_player(playername,"Operation still in progress, please await completion first")
             return
         end
@@ -55,7 +55,7 @@ core.register_node("eco_editor:button_exit", {
             player = core.get_player_by_name(playername)
             if player then
                 -- re-checks for running operations (a save could have been started in the meantime)
-                eco_editor.exit(mapblock_pos1, template_size, player)
+                mapblock_template.editor.exit(mapblock_pos1, template_size, player)
             end
         end)
     end

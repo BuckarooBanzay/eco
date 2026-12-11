@@ -1,6 +1,6 @@
 
-core.register_node("eco_editor:button_toggle_light", {
-    tiles = {eco_editor.button_base_texture .. "^eco_editor_toggle_light.png"},
+core.register_node("mapblock_template:button_toggle_light", {
+    tiles = {mapblock_template.editor.button_base_texture .. "^mapblock_template_toggle_light.png"},
     groups = { not_in_creative_inventory = 1 },
     light_source = 10,
     on_construct = function(pos)

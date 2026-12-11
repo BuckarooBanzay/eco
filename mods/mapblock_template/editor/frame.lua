@@ -20,7 +20,7 @@ for _, level in ipairs({"lower", "middle", "top"}) do
 end
 
 -- places the frame template with the given size (in mapblocks, at least 2 on every axis)
-function eco_editor.place_frame(template, mapblock_pos, size)
+function mapblock_template.editor.place_frame(template, mapblock_pos, size)
     assert(size.x >= 2 and size.y >= 2 and size.z >= 2)
 
     -- check required parts up front for a readable error
