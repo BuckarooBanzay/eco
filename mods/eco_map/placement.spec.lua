@@ -28,10 +28,22 @@ mtt.register("eco_map part placement tracking", function(callback)
         assert(linked.part == "street_slope")
         assert(vector.equals(target, slope_pos))
 
+        -- inspector info covers the whole part from the origin and the linked mapblock
+        local origin, top, text = eco_map.get_inspector_info(slope_pos)
+        assert(vector.equals(origin, slope_pos))
+        assert(vector.equals(top, above))
+        assert(text == "street_v1 / street_slope", text)
+        origin, top, text = eco_map.get_inspector_info(above)
+        assert(vector.equals(origin, slope_pos))
+        assert(vector.equals(top, above))
+        assert(string.find(text, "origin", 1, true), text)
+
         -- removing the upper mapblock removes the whole entry
         mapblock_template.remove_mapblock(above)
         assert(store:get(slope_pos) == nil)
         assert(store:get(above) == nil)
+        local _, _, empty_text = eco_map.get_inspector_info(above)
+        assert(empty_text == "no entry")
 
         return template:place_part("street_straight", straight_pos)
     end):next(function()
