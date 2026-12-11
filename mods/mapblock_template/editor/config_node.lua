@@ -14,7 +14,7 @@ mapblock_template.editor.config_nodename = config_nodename
 
 core.register_node(staging_nodename, {
     description = "Editor staging floor (template config node can be placed on top)",
-    tiles = {"eco_steel_block.png^[colorize:#00a0ff:120"},
+    tiles = {"mapblock_template_base.png^[colorize:#00a0ff:120"},
     groups = { not_in_creative_inventory = 1 },
     light_source = 4
 })

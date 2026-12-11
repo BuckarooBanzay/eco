@@ -29,9 +29,7 @@ mtt.register("mapblock_template editor frame placement", function(callback)
     local template = assert(mapblock_template.get_template("editor"))
     mapblock_template.editor.place_frame(template, frame_mapblock, frame_size):next(function()
         -- frame nodes are placed, markers are replaced with air
-        local extent = vector.add(vector.subtract(max_pos, min_pos), 1)
-        local volume = extent.x * extent.y * extent.z
-        assert(#core.find_nodes_in_area(min_pos, max_pos, "air") < volume)
+        assert(#core.find_nodes_in_area(min_pos, max_pos, mapblock_template.editor.frame_nodename) > 0)
         assert(#core.find_nodes_in_area(min_pos, max_pos, "group:mapblock_template_part") == 0)
         assert(#core.find_nodes_with_meta(min_pos, max_pos) == 0)
         -- staging floor in every lower corner

@@ -5,7 +5,7 @@ local EP = MP .. "/editor"
 mapblock_template.register_template_path(MP .. "/templates")
 
 mapblock_template.editor = {
-    button_base_texture = "eco_steel_block.png",
+    button_base_texture = "mapblock_template_base.png",
 
     -- origin-pos-string -> bool
     operation_active = {},

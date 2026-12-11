@@ -175,7 +175,7 @@ end
 
 core.register_node(nodename, {
     description = "Template part marker (right-click to configure)",
-    tiles = {"eco_steel_block.png^[colorize:#ff00ff:180"},
+    tiles = {"mapblock_template_base.png^[colorize:#ff00ff:180"},
     groups = { mapblock_template_part = 1, cracky = 3 },
     on_construct = function(pos)
         local meta = core.get_meta(pos)

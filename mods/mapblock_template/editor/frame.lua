@@ -7,6 +7,18 @@ Parts of the frame template (corner/edge/inner x lower/middle/top):
 * inner_*: floor (lower), ceiling (top) and optional space (middle)
 --]]
 
+local frame_nodename = "mapblock_template:frame"
+mapblock_template.editor.frame_nodename = frame_nodename
+
+-- the frame template is built from this node (and the staging floor)
+core.register_node(frame_nodename, {
+    description = "Template editor frame",
+    tiles = {"mapblock_template_frame.png"},
+    groups = { not_in_creative_inventory = 1 },
+    is_ground_content = false,
+    light_source = 10
+})
+
 mapblock_template.register_part_group("9slice", { description = "9-sliced frame" })
 mapblock_template.register_template_type("9-slice", { description = "9-sliced frame", part_group = "9slice" })
 
