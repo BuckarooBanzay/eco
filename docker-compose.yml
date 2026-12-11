@@ -7,4 +7,4 @@ services:
     environment:
      INPUT_TEST_MODE: "game"
      INPUT_MAPGEN: "singlenode"
-     INPUT_MTT_FILTER: "mapblock_template,eco_mapgen"
+     INPUT_MTT_FILTER: "mapblock_template,eco_mapgen,eco_nodes"
