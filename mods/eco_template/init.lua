@@ -11,4 +11,5 @@ dofile(MP .. "/common.lua")
 if core.get_modpath("mtt") and mtt.enabled then
     dofile(MP .. "/template.spec.lua")
     dofile(MP .. "/common.spec.lua")
+    dofile(MP .. "/parts.spec.lua")
 end

@@ -16,7 +16,8 @@ local eco_template = {
 		"world_template_path", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",
 		"create_new_template", "get_common_configuration",
-		"register_part", "get_parts", "part_nodename"
+		"register_part", "get_parts", "part_nodename",
+		"register_part_group", "get_part_groups", "get_part_replacement"
 	}
 }
 

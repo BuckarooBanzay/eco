@@ -7,12 +7,15 @@ Parts of the frame template (corner/edge/inner x lower/middle/top):
 * inner_*: floor (lower), ceiling (top) and optional space (middle)
 --]]
 
+eco_template.register_part_group("9slice", { description = "9-sliced frame" })
+
 for _, level in ipairs({"lower", "middle", "top"}) do
     eco_template.register_part("corner_" .. level, {
+        group = "9slice",
         description = "9-slice corner, open to x+ and z+"
     })
-    eco_template.register_part("edge_" .. level, { description = "9-slice edge, open to z+" })
-    eco_template.register_part("inner_" .. level, { description = "9-slice inner block" })
+    eco_template.register_part("edge_" .. level, { group = "9slice", description = "9-slice edge, open to z+" })
+    eco_template.register_part("inner_" .. level, { group = "9slice", description = "9-slice inner block" })
 end
 
 -- places the frame template with the given size (in mapblocks, at least 2 on every axis)

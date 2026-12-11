@@ -25,18 +25,34 @@ core.register_chatcommand("eco_parts", {
     func = function(playername)
         core.chat_send_player(playername, "Place a '" .. eco_template.part_nodename .. "' node in a mapblock " ..
             "in the editor and right-click it to select one of the part types:")
-        local names = {}
-        for name in pairs(eco_template.get_parts()) do
-            table.insert(names, name)
+        -- group -> sorted list of parts
+        local grouped = {}
+        local group_names = {}
+        for _, part in pairs(eco_template.get_parts()) do
+            if not grouped[part.group] then
+                grouped[part.group] = {}
+                table.insert(group_names, part.group)
+            end
+            table.insert(grouped[part.group], part)
         end
-        table.sort(names)
-        for _, name in ipairs(names) do
-            local part = eco_template.get_parts()[name]
+        table.sort(group_names)
+
+        for _, group_name in ipairs(group_names) do
+            local group = eco_template.get_part_groups()[group_name]
             core.chat_send_player(
                 playername,
-                "* [" .. core.colorize("#00ffffff", name) .. "]" ..
-                (part.description and (" " .. part.description) or "")
+                core.colorize("#ffff00ff", group_name) ..
+                (group.description and (": " .. group.description) or "")
             )
+            local group_parts = grouped[group_name]
+            table.sort(group_parts, function(a, b) return a.name < b.name end)
+            for _, part in ipairs(group_parts) do
+                core.chat_send_player(
+                    playername,
+                    "  * [" .. core.colorize("#00ffffff", part.name) .. "]" ..
+                    (part.description and (" " .. part.description) or "")
+                )
+            end
         end
     end
 })

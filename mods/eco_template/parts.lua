@@ -5,21 +5,55 @@ A template is a set of mapblocks, each mapblock can be annotated with a part typ
 the marker node (eco_template:part) anywhere inside it in the editor and selecting the part type
 with a right-click (stored in the node metadata as "part").
 On save the markers are indexed into `manifest.parts` (part-name -> mapblock offset).
-The markers stay in the saved mapblocks and are replaced with air on placement.
+The markers stay in the saved mapblocks and are replaced with air on placement, or with the node
+in the marker's "replacement" inventory slot (saved with the node metadata in the zip file).
+
+Parts are organized in groups (for example "mapgen" or "9slice"), the group is only used for
+presentation: part names are globally unique and stored without their group.
+Parts registered without a group end up in the "other" group.
 --]]
 
 local nodename = "eco_template:part"
 eco_template.part_nodename = nodename
 
+local default_group = "other"
+
 -- name -> { name = @string, description = @string|nil }
+local part_groups = {}
+
+-- name -> { name = @string, group = @string, description = @string|nil }
 local parts = {}
 
+local function check_name(kind, name)
+    assert(type(name) == "string" and string.match(name, "^[%w_]+$"),
+        "invalid " .. kind .. " name: '" .. tostring(name) .. "'")
+end
+
+function eco_template.register_part_group(name, def)
+    check_name("part group", name)
+    assert(not part_groups[name], "part group already registered: '" .. name .. "'")
+    def = def or {}
+    part_groups[name] = {
+        name = name,
+        description = def.description
+    }
+end
+
+function eco_template.get_part_groups()
+    return part_groups
+end
+
+eco_template.register_part_group(default_group, { description = "ungrouped parts" })
+
 function eco_template.register_part(name, def)
-    assert(type(name) == "string" and string.match(name, "^[%w_]+$"), "invalid part name: '" .. tostring(name) .. "'")
+    check_name("part", name)
     assert(not parts[name], "part already registered: '" .. name .. "'")
     def = def or {}
+    local group = def.group or default_group
+    assert(part_groups[group], "unknown part group '" .. tostring(group) .. "' for part '" .. name .. "'")
     parts[name] = {
         name = name,
+        group = group,
         description = def.description
     }
 end
@@ -28,68 +62,150 @@ function eco_template.get_parts()
     return parts
 end
 
-local function get_sorted_part_names()
+-- returns the sorted names of all groups with at least one part
+local function get_sorted_group_names()
+    local seen = {}
     local names = {}
-    for name in pairs(parts) do
-        table.insert(names, name)
+    for _, part in pairs(parts) do
+        if not seen[part.group] then
+            seen[part.group] = true
+            table.insert(names, part.group)
+        end
     end
     table.sort(names)
     return names
 end
 
-local function get_infotext(partname)
-    if partname == "" then
-        return "Part: (unset), right-click to configure"
+-- returns the sorted part names of the given group
+local function get_sorted_part_names(group)
+    local names = {}
+    for name, part in pairs(parts) do
+        if part.group == group then
+            table.insert(names, name)
+        end
     end
-    local part = parts[partname]
-    local description = part and part.description and (" (" .. part.description .. ")") or ""
-    return "Part: " .. partname .. description
+    table.sort(names)
+    return names
 end
 
-local function get_formspec(partname)
-    local names = get_sorted_part_names()
+local replacement_list = "replacement"
+
+-- returns the node to place instead of air for the given marker metadata or nil
+function eco_template.get_part_replacement(meta)
+    local stack = meta:get_inventory():get_stack(replacement_list, 1)
+    local name = stack:get_name()
+    if name ~= "" and core.registered_nodes[name] then
+        return name
+    end
+end
+
+local function update_infotext(meta)
+    local partname = meta:get_string("part")
+    local part = parts[partname]
+    local infotext
+    if not part then
+        infotext = "Part: (unset), right-click to configure"
+    else
+        local description = part.description and (" (" .. part.description .. ")") or ""
+        infotext = "Part: " .. part.group .. "/" .. partname .. description
+    end
+    local replacement = eco_template.get_part_replacement(meta)
+    if replacement then
+        infotext = infotext .. "\nPlaced as: " .. replacement
+    end
+    meta:set_string("infotext", infotext)
+end
+
+-- creates the replacement slot (missing on markers placed before it existed)
+local function ensure_inventory(meta)
+    local inv = meta:get_inventory()
+    if inv:get_size(replacement_list) == 0 then
+        inv:set_size(replacement_list, 1)
+    end
+end
+
+-- returns the dropdown items and the selected index (1 if not found)
+local function get_dropdown(names, selected_name)
     local selected = 1
     local items = {}
     for i, name in ipairs(names) do
         table.insert(items, core.formspec_escape(name))
-        if name == partname then
+        if name == selected_name then
             selected = i
         end
     end
-
-    local description = ""
-    local part = parts[names[selected]]
-    if part and part.description then
-        description = part.description
-    end
-
-    return "formspec_version[4]" ..
-        "size[8,4.5]" ..
-        "label[0.5,0.6;Part type of this mapblock:]" ..
-        "dropdown[0.5,1;7,0.8;part;" .. table.concat(items, ",") .. ";" .. selected .. ";false]" ..
-        "label[0.5,2.3;" .. core.formspec_escape(description) .. "]" ..
-        "button_exit[3.8,3.3;2,0.8;save;Save]" ..
-        "button_exit[5.9,3.3;1.6,0.8;cancel;Cancel]"
+    return table.concat(items, ","), selected
 end
 
--- playername -> pos of the marker being configured
+local function get_formspec(pos, group, partname)
+    local group_items, group_selected = get_dropdown(get_sorted_group_names(), group)
+    local part_names = get_sorted_part_names(group)
+    local part_items, part_selected = get_dropdown(part_names, partname)
+
+    local group_def = part_groups[group]
+    local group_description = group_def and group_def.description or ""
+    local part = parts[part_names[part_selected]]
+    local part_description = part and part.description or ""
+
+    local nodemeta = "nodemeta:" .. pos.x .. "," .. pos.y .. "," .. pos.z
+
+    return "formspec_version[4]" ..
+        "size[10.75,12]" ..
+        "label[0.5,0.6;Part group:]" ..
+        "dropdown[0.5,1;4.5,0.8;group;" .. group_items .. ";" .. group_selected .. ";false]" ..
+        "label[5.2,1.4;" .. core.formspec_escape(group_description) .. "]" ..
+        "label[0.5,2.4;Part type of this mapblock:]" ..
+        "dropdown[0.5,2.8;9.75,0.8;part;" .. part_items .. ";" .. part_selected .. ";false]" ..
+        "label[0.5,4.1;" .. core.formspec_escape(part_description) .. "]" ..
+        "label[0.5,4.9;Node placed instead of air (optional):]" ..
+        "list[" .. nodemeta .. ";" .. replacement_list .. ";0.5,5.3;1,1;]" ..
+        "button_exit[6.5,5.4;2,0.8;save;Save]" ..
+        "button_exit[8.65,5.4;1.6,0.8;cancel;Cancel]" ..
+        "list[current_player;main;0.5,6.8;8,4;]" ..
+        "listring[]"
+end
+
+-- playername -> { pos = marker position, group = shown group }
 local open_formspecs = {}
+
+local function show_formspec(playername, pos, group, partname)
+    open_formspecs[playername] = { pos = pos, group = group }
+    core.show_formspec(playername, nodename, get_formspec(pos, group, partname))
+end
 
 core.register_node(":" .. nodename, {
     description = "Template part marker (right-click to configure)",
     tiles = {"eco_steel_block.png^[colorize:#ff00ff:180"},
     groups = { eco_template_part = 1, cracky = 3 },
     on_construct = function(pos)
-        core.get_meta(pos):set_string("infotext", get_infotext(""))
+        local meta = core.get_meta(pos)
+        ensure_inventory(meta)
+        update_infotext(meta)
+    end,
+    allow_metadata_inventory_put = function(_, _, _, stack)
+        -- only nodes can be placed, a single one is enough
+        return core.registered_nodes[stack:get_name()] and 1 or 0
+    end,
+    allow_metadata_inventory_move = function()
+        return 0
+    end,
+    on_metadata_inventory_put = function(pos)
+        update_infotext(core.get_meta(pos))
+    end,
+    on_metadata_inventory_take = function(pos)
+        update_infotext(core.get_meta(pos))
     end,
     on_rightclick = function(pos, _, player)
         local playername = player and player:get_player_name()
         if not playername or playername == "" then
             return
         end
-        open_formspecs[playername] = pos
-        local partname = core.get_meta(pos):get_string("part")
-        core.show_formspec(playername, nodename, get_formspec(partname))
+        local meta = core.get_meta(pos)
+        ensure_inventory(meta)
+        local partname = meta:get_string("part")
+        local part = parts[partname]
+        local group = part and part.group or get_sorted_group_names()[1]
+        show_formspec(playername, pos, group, partname)
     end
 })
 
@@ -99,15 +215,24 @@ core.register_on_player_receive_fields(function(player, formname, fields)
     end
 
     local playername = player:get_player_name()
-    local pos = open_formspecs[playername]
+    local state = open_formspecs[playername]
     if fields.quit then
         open_formspecs[playername] = nil
     end
 
-    if not pos or not fields.save then
+    if not state then
         return true
     end
 
+    if not fields.save then
+        -- group selection changed: show the parts of the new group
+        if not fields.quit and fields.group and fields.group ~= state.group and part_groups[fields.group] then
+            show_formspec(playername, state.pos, fields.group)
+        end
+        return true
+    end
+
+    local pos = state.pos
     if core.get_node(pos).name ~= nodename then
         core.chat_send_player(playername, "Part marker was removed")
         return true
@@ -121,7 +246,7 @@ core.register_on_player_receive_fields(function(player, formname, fields)
 
     local meta = core.get_meta(pos)
     meta:set_string("part", partname)
-    meta:set_string("infotext", get_infotext(partname))
+    update_infotext(meta)
     return true
 end)
 

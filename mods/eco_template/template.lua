@@ -4,14 +4,29 @@ local Template_mt = { __index = Template }
 -- part markers are replaced with air on placement
 local replace = { [eco_template.part_nodename] = "air" }
 
--- removes the metadata of replaced part markers
-local function on_metadata(_, content_id, meta)
-    if content_id == core.CONTENT_AIR then
+-- returns a metadata callback that removes the metadata of replaced part markers and places their
+-- replacement node if configured, rotated by the given angle around the y-axis like the rest of the part
+-- (air nodes never get metadata serialized, so metadata on air is always a replaced marker)
+local function create_on_metadata(rotation, disable_orientation)
+    return function(pos, content_id, meta)
+        if content_id ~= core.CONTENT_AIR then
+            return
+        end
+        local replacement = eco_template.get_part_replacement(meta)
         meta:from_table(nil)
+        if replacement then
+            local param2 = 0
+            if not (disable_orientation and disable_orientation[replacement]) then
+                param2 = mapblock_lib.rotate_param2(replacement, param2, rotation) or param2
+            end
+            core.set_node(pos, { name = replacement, param2 = param2 })
+        end
     end
 end
 
--- place the whole template in-world, part markers are replaced with air
+local on_metadata_unrotated = create_on_metadata(0)
+
+-- place the whole template in-world, part markers are replaced with air or their replacement node
 function Template:place(mapblock_pos)
     local catalog, err = mapblock_lib.get_catalog(self.zip_filename)
     if not catalog then
@@ -21,7 +36,7 @@ function Template:place(mapblock_pos)
     return Promise.async(function(await)
         await(catalog:deserialize_all(mapblock_pos, {
             mapblock_options = function()
-                return { transform = { replace = replace }, on_metadata = on_metadata }
+                return { transform = { replace = replace }, on_metadata = on_metadata_unrotated }
             end
         }))
         return {
@@ -39,7 +54,7 @@ function Template:has_part(partname)
     return self:get_part_pos(partname) ~= nil
 end
 
--- place a single annotated part of the template, part markers are replaced with air
+-- place a single annotated part of the template, part markers are replaced with air or their replacement node
 -- options: { rotation = 0|90|180|270 }
 function Template:place_part(partname, mapblock_pos, options)
     assert(partname)
@@ -60,7 +75,7 @@ function Template:place_part(partname, mapblock_pos, options)
             err = "Part not annotated: '" .. partname .. "'"
         else
             fn, err = catalog:prepare(catalog_pos, {
-                on_metadata = on_metadata,
+                on_metadata = create_on_metadata(rotation, self.manifest.disable_orientation),
                 transform = {
                     replace = replace,
                     rotate = {
