@@ -16,7 +16,9 @@ core.register_node(frame_nodename, {
     tiles = {"mapblock_template_frame.png"},
     groups = { not_in_creative_inventory = 1 },
     is_ground_content = false,
-    light_source = 10
+    -- let light (and sunlight) through, the frame must not darken the edited template
+    paramtype = "light",
+    sunlight_propagates = true
 })
 
 mapblock_template.register_part_group("9slice", { description = "9-sliced frame" })
