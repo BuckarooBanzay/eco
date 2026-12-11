@@ -29,5 +29,10 @@ mapblock_template.register_template_type("street_v1", {
     part_group = "street"
 })
 
--- register street templates
+-- plain template type, no parts and no params (for example a house that is placed as a whole)
+mapblock_template.register_template_type("plain", {
+    description = "plain template without parts"
+})
+
+-- register templates
 mapblock_template.register_template_path(core.get_modpath(core.get_current_modname()) .. "/templates")
