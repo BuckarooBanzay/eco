@@ -1,10 +1,13 @@
 --[[
 Part palette tool
 
-Places and removes single template parts in-world (design borrowed from the pick_and_place palette tool):
+Places and removes template parts in-world (design borrowed from the pick_and_place palette tool):
 * right-click: select the template, the part and the rotation
 * left-click: place the selected part on the pointed mapblock (parts with a height > 1 are centered vertically)
 * aux1 (E) + left-click: clear the pointed mapblock(s) to air
+
+Templates without parts (for example "plain" templates) are placed as a whole, centered on the pointed mapblock
+(unrotated for now).
 --]]
 
 local toolname = "mapblock_template:part_tool"
@@ -19,13 +22,11 @@ local pointed_distance = 2
 local rotations = { 0, 90, 180, 270 }
 local rotation_index = { [0] = 1, [90] = 2, [180] = 3, [270] = 4 }
 
--- returns the sorted names of all templates with at least one annotated part
-function part_tool.get_part_templates()
+-- returns the sorted names of all templates (with parts or placed as a whole)
+function part_tool.get_template_names()
     local names = {}
-    for name, template in pairs(mapblock_template.get_templates()) do
-        if next(template.manifest.parts or {}) then
-            table.insert(names, name)
-        end
+    for name in pairs(mapblock_template.get_templates()) do
+        table.insert(names, name)
     end
     table.sort(names)
     return names
@@ -48,12 +49,29 @@ function part_tool.get_target(pointed_mapblock_pos, partname)
     return vector.subtract(pointed_mapblock_pos, {x=0, y=offset, z=0}), height
 end
 
+-- returns the lowest and highest mapblock of a whole template of the given size centered on the pointed mapblock
+function part_tool.get_template_target(pointed_mapblock_pos, size)
+    local bottom = vector.subtract(pointed_mapblock_pos, {
+        x = math.floor((size.x - 1) / 2),
+        y = math.floor((size.y - 1) / 2),
+        z = math.floor((size.z - 1) / 2)
+    })
+    return bottom, vector.add(bottom, vector.subtract(size, 1))
+end
+
 -- returns template, template-name, partname and rotation of the tool or nil if nothing valid is selected
+-- partname is nil for templates without parts (placed as a whole, always unrotated)
 local function get_selection(meta)
     local template_name = meta:get_string("template")
     local template = mapblock_template.get_template(template_name)
+    if not template then
+        return
+    end
+    if not template:has_parts() then
+        return template, template_name, nil, 0
+    end
     local partname = meta:get_string("part")
-    if not template or not template:has_part(partname) then
+    if not template:has_part(partname) then
         return
     end
     local rotation = meta:get_int("rotation")
@@ -61,6 +79,14 @@ local function get_selection(meta)
         rotation = 0
     end
     return template, template_name, partname, rotation
+end
+
+-- returns the preview label of the selection
+local function get_selection_label(template_name, partname, rotation)
+    if partname then
+        return string.format("'%s' / '%s', %d°", template_name, partname, rotation)
+    end
+    return string.format("'%s' (whole template)", template_name)
 end
 
 -- selects the given template and its first part
@@ -77,7 +103,7 @@ local function update_description(meta)
     local _, template_name, partname, rotation = get_selection(meta)
     local desc = "Template part palette"
     if template_name then
-        desc = string.format("%s: '%s' / '%s' (%d°)", desc, template_name, partname, rotation)
+        desc = desc .. ": " .. get_selection_label(template_name, partname, rotation)
     end
     meta:set_string("description", desc)
 end
@@ -89,20 +115,22 @@ local function get_pointed_target(player, meta)
         return
     end
     local pointed = mapblock_lib.get_pointed_position(player, pointed_distance)
-    local bottom, height = part_tool.get_target(pointed, partname)
-    local top = vector.add(bottom, {x=0, y=height-1, z=0})
+    local bottom, top
+    if partname then
+        local height
+        bottom, height = part_tool.get_target(pointed, partname)
+        top = vector.add(bottom, {x=0, y=height-1, z=0})
+    else
+        bottom, top = part_tool.get_template_target(pointed, template:get_size())
+    end
     return bottom, top, template, template_name, partname, rotation
 end
 
-local function get_info_formspec(template, template_name, partname)
-    if not template then
-        return "label[10.5,0.5;" .. core.colorize("#FF0000", "No part selected") .. "]"
-    end
-
+local function get_part_entries(template, template_name, partname)
     local part = mapblock_template.get_parts()[partname]
     local group = part and part.group or "(unregistered part)"
     local description = part and part.description or ""
-    local entries = {
+    return {
         { "Template:", template_name },
         { "Type:", template:get_type() or "untyped" },
         { "Part:", partname },
@@ -111,6 +139,26 @@ local function get_info_formspec(template, template_name, partname)
         { "Height:", mapblock_template.get_part_height(partname) .. " mapblock(s)" },
         { "Offset:", core.pos_to_string(template:get_part_pos(partname)) .. " (mapblocks in template)" }
     }
+end
+
+local function get_info_formspec(template, template_name, partname)
+    if not template then
+        return "label[10.5,0.5;" .. core.colorize("#FF0000", "No part selected") .. "]"
+    end
+
+    local entries
+    if partname then
+        entries = get_part_entries(template, template_name, partname)
+    else
+        local size = template:get_size()
+        entries = {
+            { "Template:", template_name },
+            { "Type:", template:get_type() or "untyped" },
+            { "Part:", "(whole template)" },
+            { "Size:", string.format("%dx%dx%d mapblocks", size.x, size.y, size.z) },
+            { "Rotation:", "not supported, always placed at 0°" }
+        }
+    end
 
     local fs = ""
     for i, entry in ipairs(entries) do
@@ -123,7 +171,7 @@ local function get_info_formspec(template, template_name, partname)
 end
 
 local function get_formspec(meta)
-    local template_names = part_tool.get_part_templates()
+    local template_names = part_tool.get_template_names()
     local template_name = meta:get_string("template")
     local template_selected = 1
     local template_items = {}
@@ -138,7 +186,10 @@ local function get_formspec(meta)
     local template = mapblock_template.get_template(template_name)
     local part_selected = 0
     local part_items = {}
-    if template then
+    if template and not template:has_parts() then
+        part_items = { core.formspec_escape("(whole template)") }
+        part_selected = 1
+    elseif template then
         local parts = mapblock_template.get_parts()
         for i, name in ipairs(part_tool.get_template_parts(template)) do
             local part = parts[name]
@@ -184,12 +235,19 @@ core.register_tool(toolname, {
 
         if player:get_player_control().aux1 then
             -- removal
-            for y = bottom.y, top.y do
-                mapblock_template.remove_mapblock({x=bottom.x, y=y, z=bottom.z})
+            for mapblock_pos in mapblock_lib.pos_iterator(bottom, top) do
+                -- the iterator reuses its position table, hooks may keep the position
+                mapblock_template.remove_mapblock(vector.copy(mapblock_pos))
             end
         else
             -- placement
-            template:place_part(partname, bottom, { rotation = rotation }):catch(function(err)
+            local promise
+            if partname then
+                promise = template:place_part(partname, bottom, { rotation = rotation })
+            else
+                promise = template:place(bottom)
+            end
+            promise:catch(function(err)
                 core.chat_send_player(playername, "Placement error: " .. tostring(err))
             end)
         end
@@ -201,7 +259,7 @@ core.register_tool(toolname, {
         local meta = itemstack:get_meta()
         if not get_selection(meta) then
             -- nothing (valid) selected yet: preselect the first template
-            local template_name = part_tool.get_part_templates()[1]
+            local template_name = part_tool.get_template_names()[1]
             if template_name then
                 select_template(meta, template_name)
                 update_description(meta)
@@ -227,7 +285,7 @@ core.register_tool(toolname, {
             mapblock_template.show_preview(playername, "mapblock_template_minus.png", "#ff0000", pos1, pos2)
         else
             -- placement preview
-            local text = string.format("'%s' / '%s', %d°", template_name, partname, rotation)
+            local text = get_selection_label(template_name, partname, rotation)
             mapblock_template.show_preview(playername, "mapblock_template_plus.png", "#0000ff", pos1, pos2, text)
         end
     end,
@@ -251,7 +309,7 @@ core.register_on_player_receive_fields(function(player, fname, fields)
     local refresh_fs = false
 
     -- template dropdown (sent with every event, only handle actual changes)
-    local template_names = part_tool.get_part_templates()
+    local template_names = part_tool.get_template_names()
     local template_name = template_names[tonumber(fields.template)]
     if template_name and template_name ~= meta:get_string("template") then
         select_template(meta, template_name)

@@ -3,6 +3,7 @@
 local templates = {}
 
 function mapblock_template.register_template(name, template)
+    template.name = name
     templates[name] = template
 end
 

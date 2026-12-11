@@ -16,6 +16,7 @@ local mapblock_template = {
 		"register_part_group", "get_part_groups", "get_part_replacement",
 		"register_template_type", "get_template_types", "parse_template_params",
 		"register_on_place_part", "register_on_remove", "run_on_place_part", "remove_mapblock",
+		"register_on_place_template", "run_on_place_template",
 		"show_preview", "clear_preview"
 	}
 }

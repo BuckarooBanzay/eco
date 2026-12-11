@@ -1,11 +1,14 @@
 mtt.register("mapblock_template part tool", function(callback)
     local part_tool = mapblock_template.part_tool
 
-    -- templates without parts (the editor frame) are not listed
-    local names = part_tool.get_part_templates()
-    for _, name in ipairs(names) do
-        assert(next(mapblock_template.get_template(name).manifest.parts))
+    -- all registered templates are listed, sorted
+    local names = part_tool.get_template_names()
+    local count = 0
+    for name, template in pairs(mapblock_template.get_templates()) do
+        count = count + 1
+        assert(template:get_name() == name)
     end
+    assert(#names == count)
     for i = 2, #names do
         assert(names[i-1] < names[i])
     end
@@ -26,6 +29,15 @@ mtt.register("mapblock_template part tool", function(callback)
     bottom, height = part_tool.get_target(pointed, "spec_tool_part_unknown")
     assert(height == 1)
     assert(vector.equals(bottom, pointed))
+
+    -- whole templates are centered on the pointed mapblock
+    local top
+    bottom, top = part_tool.get_template_target(pointed, {x=2, y=2, z=3})
+    assert(vector.equals(bottom, {x=1, y=5, z=1}))
+    assert(vector.equals(top, {x=2, y=6, z=3}))
+    bottom, top = part_tool.get_template_target(pointed, {x=1, y=1, z=1})
+    assert(vector.equals(bottom, pointed))
+    assert(vector.equals(top, pointed))
 
     callback()
 end)

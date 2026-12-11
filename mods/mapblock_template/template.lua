@@ -26,7 +26,8 @@ end
 
 local on_metadata_unrotated = create_on_metadata(0)
 
--- place the whole template in-world, part markers are replaced with air or their replacement node
+-- place the whole template in-world (unrotated), part markers are replaced with air or their replacement node
+-- mapblock_pos is the lowest mapblock of the template
 function Template:place(mapblock_pos)
     local catalog, err = mapblock_lib.get_catalog(self.zip_filename)
     if not catalog then
@@ -39,6 +40,7 @@ function Template:place(mapblock_pos)
                 return { transform = { replace = replace }, on_metadata = on_metadata_unrotated }
             end
         }))
+        mapblock_template.run_on_place_template(self, mapblock_pos, { rotation = 0 })
         return {
             size = catalog:get_size()
         }
@@ -52,6 +54,21 @@ end
 
 function Template:has_part(partname)
     return self:get_part_pos(partname) ~= nil
+end
+
+-- returns the name the template is registered with or nil if not registered
+function Template:get_name()
+    return self.name
+end
+
+-- returns the template size in mapblocks
+function Template:get_size()
+    return self.manifest.size
+end
+
+-- returns true if the template has at least one annotated part
+function Template:has_parts()
+    return next(self.manifest.parts or {}) ~= nil
 end
 
 -- returns the template type name or nil if untyped

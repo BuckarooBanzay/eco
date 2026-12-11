@@ -11,6 +11,51 @@ mtt.emerge_area(
     select(2, mapblock_lib.get_mapblock_bounds_from_mapblock({x=42, y=1, z=40}))
 )
 
+local house_pos = {x=44, y=0, z=40}
+mtt.emerge_area(
+    mapblock_lib.get_mapblock_bounds_from_mapblock(house_pos),
+    select(2, mapblock_lib.get_mapblock_bounds_from_mapblock(vector.add(house_pos, {x=1, y=1, z=2})))
+)
+
+mtt.register("eco_map whole template placement tracking", function(callback)
+    local template = assert(mapblock_template.get_template("eco_nodes_house_simple"))
+    local top = vector.add(house_pos, {x=1, y=1, z=2})
+
+    template:place(house_pos):next(function()
+        local data = store:get(house_pos)
+        assert(data)
+        assert(data.type == "plain")
+        assert(data.template == "eco_nodes_house_simple")
+        assert(data.part == nil)
+        assert(vector.equals(data.size, {x=2, y=2, z=3}))
+        assert(data.rotation == 0)
+
+        -- every other mapblock of the template links to the origin
+        for pos in mapblock_lib.pos_iterator(house_pos, top) do
+            if not vector.equals(pos, house_pos) then
+                local linked, target = mapblock_lib.resolve_data_link(store, pos)
+                assert(linked and linked.template == "eco_nodes_house_simple", core.pos_to_string(pos))
+                assert(vector.equals(target, house_pos))
+            end
+        end
+
+        -- inspector covers the whole template
+        local origin, inspector_top, text = eco_map.get_inspector_info(top)
+        assert(vector.equals(origin, house_pos))
+        assert(vector.equals(inspector_top, top))
+        assert(string.find(text, "plain / eco_nodes_house_simple, 0°", 1, true), text)
+
+        -- removing any mapblock removes the whole entry
+        mapblock_template.remove_mapblock(vector.add(house_pos, {x=1, y=0, z=1}))
+        for pos in mapblock_lib.pos_iterator(house_pos, top) do
+            assert(store:get(pos) == nil, core.pos_to_string(pos))
+        end
+        callback()
+    end):catch(function(err)
+        error(err)
+    end)
+end)
+
 mtt.register("eco_map part placement tracking", function(callback)
     local template = assert(mapblock_template.get_template("eco_nodes_street_simple"))
     local above = vector.add(slope_pos, {x=0, y=1, z=0})

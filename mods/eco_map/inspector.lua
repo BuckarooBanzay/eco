@@ -2,7 +2,7 @@
 Data storage inspector tool
 
 Shows the data storage entry of the pointed mapblock as a preview:
-* green: the area of the tracked part with "<type> / <part>, <rotation>°"
+* green: the area of the tracked part or whole template with "<type> / <part or template>, <rotation>°"
 * grey: no entry
 * left-click: print the raw entry to the chat
 --]]
@@ -19,9 +19,9 @@ function eco_map.get_inspector_info(mapblock_pos)
         return mapblock_pos, mapblock_pos, "no entry"
     end
 
-    local height = mapblock_template.get_part_height(data.part)
-    local top = vector.add(origin, {x=0, y=height-1, z=0})
-    local text = string.format("%s / %s, %d°", data.type or "untyped", tostring(data.part), data.rotation or 0)
+    local top = vector.add(origin, vector.subtract(eco_map.get_entry_size(data), 1))
+    local text = string.format("%s / %s, %d°", data.type or "untyped", tostring(data.part or data.template),
+        data.rotation or 0)
     if not vector.equals(origin, mapblock_pos) then
         text = text .. " (origin " .. core.pos_to_string(origin) .. ")"
     end
