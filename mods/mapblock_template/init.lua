@@ -8,6 +8,7 @@ mapblock_template = {
 dofile(MP .. "/privs.lua")
 dofile(MP .. "/registry.lua")
 dofile(MP .. "/parts.lua")
+dofile(MP .. "/hooks.lua")
 dofile(MP .. "/types.lua")
 dofile(MP .. "/template.lua")
 dofile(MP .. "/discover.lua")
@@ -23,4 +24,5 @@ if core.get_modpath("mtt") and mtt.enabled then
     dofile(MP .. "/types.spec.lua")
     dofile(MP .. "/privs.spec.lua")
     dofile(MP .. "/tool.spec.lua")
+    dofile(MP .. "/hooks.spec.lua")
 end

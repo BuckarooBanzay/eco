@@ -126,6 +126,7 @@ function Template:place_part(partname, mapblock_pos, options)
     for y, fn in ipairs(cache_entry.fns) do
         fn(vector.add(mapblock_pos, {x=0, y=y-1, z=0}))
     end
+    mapblock_template.run_on_place_part(self, partname, mapblock_pos, options)
     return Promise.resolve()
 end
 

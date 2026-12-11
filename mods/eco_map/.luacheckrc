@@ -9,5 +9,5 @@ read_globals = {
 	"core",
 
 	-- mods
-	"mapblock_lib", "mtt"
+	"mapblock_lib", "mapblock_template", "mtt"
 }

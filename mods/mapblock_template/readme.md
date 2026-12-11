@@ -7,6 +7,13 @@
 * aux1 (E) + left-click: clear the pointed mapblock(s) to air
 
 
+# Hooks
+
+* `mapblock_template.register_on_place_part(function(template, partname, mapblock_pos, options) end)`
+  called after a part is placed with `template:place_part()`, `mapblock_pos` is the lowest mapblock of the part
+* `mapblock_template.register_on_remove(function(mapblock_pos) end)`
+  called after a mapblock is cleared with `mapblock_template.remove_mapblock(mapblock_pos)`
+
 # Licenses
 
 ## Code

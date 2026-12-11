@@ -185,7 +185,7 @@ core.register_tool(toolname, {
         if player:get_player_control().aux1 then
             -- removal
             for y = bottom.y, top.y do
-                mapblock_lib.clear_mapblock({x=bottom.x, y=y, z=bottom.z})
+                mapblock_template.remove_mapblock({x=bottom.x, y=y, z=bottom.z})
             end
         else
             -- placement
