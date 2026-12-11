@@ -1,7 +1,43 @@
 
+-- scans the staging floor in the 4 lower corners of the editor frame for the template config node
+-- origin_mapblock_pos: frame origin, template_size: size of the template (frame is 2 mapblocks larger)
+-- returns { type = @string, params = @table }, false if there is no config node or nil and an error message
+function eco_editor.collect_config(origin_mapblock_pos, template_size)
+    local max_x, max_z = template_size.x + 1, template_size.z + 1
+    local found_pos
+    for _, corner in ipairs({ {x=0, z=0}, {x=0, z=max_z}, {x=max_x, z=max_z}, {x=max_x, z=0} }) do
+        local mapblock_pos = vector.add(origin_mapblock_pos, {x=corner.x, y=0, z=corner.z})
+        local pos1, pos2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
+        core.load_area(pos1, pos2)
+        for _, pos in ipairs(core.find_nodes_in_area(pos1, pos2, eco_editor.config_nodename)) do
+            if found_pos then
+                return nil, "multiple template config nodes found at " .. core.pos_to_string(found_pos) ..
+                    " and " .. core.pos_to_string(pos)
+            end
+            found_pos = pos
+        end
+    end
+
+    if not found_pos then
+        return false
+    end
+
+    local typename, raw = eco_editor.get_config(core.get_meta(found_pos))
+    if typename == "" then
+        return nil, "template config node at " .. core.pos_to_string(found_pos) ..
+            " is not configured (right-click it)"
+    end
+    local params, err = eco_template.parse_template_params(typename, raw)
+    if not params then
+        return nil, "template config node at " .. core.pos_to_string(found_pos) .. ": " .. err
+    end
+    return { type = typename, params = params }
+end
+
 -- scans the template area for part markers
+-- part_group: if set, only parts of this group are allowed
 -- returns a part-name -> mapblock-offset table or nil and an error message
-function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2)
+function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
     local pos1 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos1)
     local _, pos2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos2)
     core.load_area(pos1, pos2)
@@ -16,6 +52,10 @@ function eco_editor.collect_parts(mapblock_pos1, mapblock_pos2)
             return nil, "part marker at " .. core.pos_to_string(pos) .. " is not configured (right-click it)"
         elseif not eco_template.get_parts()[partname] then
             return nil, "part marker at " .. core.pos_to_string(pos) .. " has an unknown part: '" .. partname .. "'"
+        elseif part_group and eco_template.get_parts()[partname].group ~= part_group then
+            return nil, "part '" .. partname .. "' at " .. core.pos_to_string(pos) .. " (group " ..
+                eco_template.get_parts()[partname].group .. ") is not allowed, only parts of the group '" ..
+                part_group .. "' can be used with this template type"
         else
             local offset = vector.subtract(mapblock_lib.get_mapblock(pos), mapblock_pos1)
             local offset_str = core.pos_to_string(offset)
@@ -53,9 +93,8 @@ function eco_editor.save(editor_origin_pos, player)
         return
     end
 
-    local button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_template)
-    local button_meta = core.get_meta(button_pos)
-    local eco_manifest = core.parse_json(button_meta:get_string("manifest"))
+    -- manifest of the template as loaded, stored in the save button
+    local eco_manifest = core.parse_json(meta:get_string("manifest"))
     if type(eco_manifest) ~= "table" then
         core.chat_send_player(playername, "Could not read template manifest, aborting save")
         return
@@ -77,8 +116,24 @@ function eco_editor.save(editor_origin_pos, player)
     local mapblock_pos1 = vector.add(mapblock_pos, 1)
     local mapblock_pos2 = vector.add(mapblock_pos1, vector.add(template_size, -1))
 
+    -- template type and params
+    local config, config_err = eco_editor.collect_config(mapblock_pos, template_size)
+    if config == nil then
+        core.chat_send_player(playername, "Invalid template config, aborting save: " .. config_err)
+        return
+    end
+    local part_group
+    if config then
+        eco_manifest.type = config.type
+        eco_manifest.params = config.params
+        part_group = eco_template.get_template_types()[config.type].part_group
+    else
+        eco_manifest.type = nil
+        eco_manifest.params = nil
+    end
+
     -- index part markers
-    local parts, parts_err = eco_editor.collect_parts(mapblock_pos1, mapblock_pos2)
+    local parts, parts_err = eco_editor.collect_parts(mapblock_pos1, mapblock_pos2, part_group)
     if not parts then
         core.chat_send_player(playername, "Invalid part annotations, aborting save: " .. parts_err)
         return

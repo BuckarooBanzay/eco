@@ -15,9 +15,10 @@ local eco_template = {
 	fields = {
 		"world_template_path", "register_template_path",
 		"check_template_name", "create_template", "create_template_from_zip",
-		"create_new_template", "get_common_configuration",
+		"create_new_template",
 		"register_part", "get_parts", "part_nodename",
-		"register_part_group", "get_part_groups", "get_part_replacement"
+		"register_part_group", "get_part_groups", "get_part_replacement",
+		"register_template_type", "get_template_types", "parse_template_params"
 	}
 }
 

@@ -87,14 +87,14 @@ local function is_water(mapblock_pos)
     return mapblock_pos.y == water_level and height <= mapblock_pos.y
 end
 
--- list of { name = @string, template = @template } with a "surface" part, sorted by name
+-- list of { name = @string, template = @template } of type "mapgen_v1" with a "surface" part, sorted by name
 local mapgen_templates = {}
 
 -- collect all mapgen templates (called once per generated chunk, templates can be re-registered by the editor)
 local function update_mapgen_templates()
     mapgen_templates = {}
     for name, template in pairs(eco_api.get_templates()) do
-        if template:has_part("surface") then
+        if template:get_type() == "mapgen_v1" and template:has_part("surface") then
             table.insert(mapgen_templates, { name = name, template = template })
         end
     end
@@ -117,14 +117,14 @@ local function select_template(temperature, humidity, y)
     local selected_score
 
     for _, entry in ipairs(mapgen_templates) do
-        local manifest = entry.template.manifest
-        local min_y = manifest.mapgen_min_y
-        local max_y = manifest.mapgen_max_y
+        local params = entry.template:get_params()
+        local min_y = params.min_y
+        local max_y = params.max_y
         local y_allowed = (type(min_y) ~= "number" or y >= min_y) and (type(max_y) ~= "number" or y <= max_y)
 
         if y_allowed then
-            local score = get_distance(manifest.mapgen_temperature, temperature) +
-                get_distance(manifest.mapgen_humidity, humidity)
+            local score = get_distance(params.temperature, temperature) +
+                get_distance(params.humidity, humidity)
 
             if not selected_score or score < selected_score then
                 selected_template = entry.template

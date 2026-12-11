@@ -4,6 +4,7 @@ eco_template = {
     world_template_path = core.get_worldpath() .. "/templates"
 }
 dofile(MP .. "/parts.lua")
+dofile(MP .. "/types.lua")
 dofile(MP .. "/template.lua")
 dofile(MP .. "/discover.lua")
 dofile(MP .. "/common.lua")
@@ -12,4 +13,5 @@ if core.get_modpath("mtt") and mtt.enabled then
     dofile(MP .. "/template.spec.lua")
     dofile(MP .. "/common.spec.lua")
     dofile(MP .. "/parts.spec.lua")
+    dofile(MP .. "/types.spec.lua")
 end

@@ -39,16 +39,11 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
     meta:set_string("origin_mapblock_pos", core.pos_to_string(mapblock_pos))
     meta:set_string("template_size", core.pos_to_string(template.manifest.size))
     meta:set_string("template_name", templatename)
+    meta:set_string("manifest", core.write_json(template.manifest))
 
     -- toggle light
     button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.toggle_light)
     core.set_node(button_pos, {name="eco_editor:button_toggle_light"})
-
-    -- configure template
-    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_template)
-    core.set_node(button_pos, {name="eco_editor:button_configure"})
-    meta = core.get_meta(button_pos)
-    meta:set_string("manifest", core.write_json(template.manifest))
 
     --[[
     -- configure rotation
@@ -67,11 +62,19 @@ eco_editor.setup = Promise.asyncify(function(await, playername, templatename, te
 
     --]]
 
-    -- configure mapgen
-    button_pos = vector.add(editor_origin_pos, eco_editor.button_offsets.configure_mapgen)
-    core.set_node(button_pos, {name="eco_editor:button_configure_mapgen"})
-    meta = core.get_meta(button_pos)
-    meta:set_string("editor_origin_pos", core.pos_to_string(editor_origin_pos))
+    -- template config node on the staging floor of the origin corner
+    if template.manifest.type then
+        local _, origin_max = mapblock_lib.get_mapblock_bounds_from_mapblock(mapblock_pos)
+        local floor_pos = core.find_nodes_in_area(editor_origin_pos, origin_max, eco_editor.staging_nodename)[1]
+        if floor_pos then
+            local config_pos = vector.add(floor_pos, {x=0, y=1, z=0})
+            core.set_node(config_pos, {name=eco_editor.config_nodename})
+            eco_editor.set_config(config_pos, template.manifest.type, template.manifest.params)
+        else
+            core.chat_send_player(playername, "No staging floor found in the editor frame, " ..
+                "template type '" .. template.manifest.type .. "' can't be configured and is lost on save")
+        end
+    end
 
     -- place template to edit (offset by +1 in every axis)
     -- part markers are kept as-is to be visible and editable

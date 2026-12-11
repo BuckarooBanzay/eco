@@ -8,6 +8,7 @@ Parts of the frame template (corner/edge/inner x lower/middle/top):
 --]]
 
 eco_template.register_part_group("9slice", { description = "9-sliced frame" })
+eco_template.register_template_type("9-slice", { description = "9-sliced frame", part_group = "9slice" })
 
 for _, level in ipairs({"lower", "middle", "top"}) do
     eco_template.register_part("corner_" .. level, {

@@ -66,18 +66,3 @@ function eco_template.create_new_template(template_name, size)
 
     return template
 end
-
--- global template configuration options
-function eco_template.get_common_configuration(manifest)
-    return {
-        disable_orientation = {
-            name = "Disable node orientation",
-            category = "General",
-            type = "items",
-            value = manifest.disable_orientation,
-            set = function(v)
-                manifest.disable_orientation = v
-            end
-        }
-    }
-end

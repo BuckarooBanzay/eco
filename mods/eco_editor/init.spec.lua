@@ -14,6 +14,13 @@ mtt.register("eco_editor frame placement", function(callback)
         assert(#core.find_nodes_in_area(min_pos, max_pos, "eco:desert_stone_block") > 0)
         assert(#core.find_nodes_in_area(min_pos, max_pos, "group:eco_template_part") == 0)
         assert(#core.find_nodes_with_meta(min_pos, max_pos) == 0)
+        -- staging floor in every lower corner
+        local max_x, max_z = frame_size.x - 1, frame_size.z - 1
+        for _, corner in ipairs({ {x=0, z=0}, {x=0, z=max_z}, {x=max_x, z=max_z}, {x=max_x, z=0} }) do
+            local p1, p2 = mapblock_lib.get_mapblock_bounds_from_mapblock(
+                vector.add(frame_mapblock, {x=corner.x, y=0, z=corner.z}))
+            assert(#core.find_nodes_in_area(p1, p2, eco_editor.staging_nodename) > 0)
+        end
         callback()
     end):catch(function(err)
         error(dump(err))
@@ -106,4 +113,67 @@ mtt.register("eco_editor part replacement node", function(callback)
     end):catch(function(err)
         error(dump(err))
     end)
+end)
+
+local config_origin = {x=30, y=0, z=30}
+local config_template_size = {x=1, y=1, z=1}
+mtt.emerge_area(
+    mapblock_lib.get_mapblock_bounds_from_mapblock(config_origin),
+    select(2, mapblock_lib.get_mapblock_bounds_from_mapblock(vector.add(config_origin, {x=2, y=0, z=2})))
+)
+
+mtt.register("eco_editor collect_config", function(callback)
+    local origin_min = mapblock_lib.get_mapblock_bounds_from_mapblock(config_origin)
+    local corner_min = mapblock_lib.get_mapblock_bounds_from_mapblock(vector.add(config_origin, {x=2, y=0, z=2}))
+
+    -- no config node: untyped
+    assert(eco_editor.collect_config(config_origin, config_template_size) == false)
+
+    -- unconfigured config node
+    local pos = vector.add(origin_min, {x=2, y=1, z=2})
+    core.set_node(pos, { name = eco_editor.config_nodename })
+    local config, err = eco_editor.collect_config(config_origin, config_template_size)
+    assert(config == nil and err)
+
+    -- configured
+    eco_editor.set_config(pos, "mapgen_v1", { temperature = 10, min_y = 1 })
+    config, err = eco_editor.collect_config(config_origin, config_template_size)
+    assert(config, err)
+    assert(config.type == "mapgen_v1")
+    assert(config.params.temperature == 10 and config.params.min_y == 1 and config.params.humidity == nil)
+
+    -- invalid params
+    eco_editor.set_config(pos, "mapgen_v1", { temperature = 1000 })
+    config, err = eco_editor.collect_config(config_origin, config_template_size)
+    assert(config == nil and err)
+
+    -- second node in another corner
+    eco_editor.set_config(pos, "mapgen_v1", {})
+    local pos2 = vector.add(corner_min, {x=1, y=1, z=1})
+    core.set_node(pos2, { name = eco_editor.config_nodename })
+    eco_editor.set_config(pos2, "9-slice", {})
+    config, err = eco_editor.collect_config(config_origin, config_template_size)
+    assert(config == nil and err)
+
+    core.remove_node(pos)
+    core.remove_node(pos2)
+    callback()
+end)
+
+mtt.register("eco_editor collect_parts part group restriction", function(callback)
+    local mb = {x=30, y=0, z=31}
+    local p1, p2 = mapblock_lib.get_mapblock_bounds_from_mapblock(mb)
+    local marker_pos = vector.add(p1, 1)
+    core.set_node(marker_pos, { name = eco_template.part_nodename })
+    core.get_meta(marker_pos):set_string("part", "corner_lower")
+
+    assert(eco_editor.collect_parts(mb, mb))
+    assert(eco_editor.collect_parts(mb, mb, "9slice"))
+    local parts, err = eco_editor.collect_parts(mb, mb, "mapgen")
+    assert(not parts and err)
+
+    for _, pos in ipairs(core.find_nodes_in_area(p1, p2, "group:eco_template_part")) do
+        core.remove_node(pos)
+    end
+    callback()
 end)

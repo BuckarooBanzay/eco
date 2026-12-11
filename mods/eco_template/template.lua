@@ -54,6 +54,16 @@ function Template:has_part(partname)
     return self:get_part_pos(partname) ~= nil
 end
 
+-- returns the template type name or nil if untyped
+function Template:get_type()
+    return self.manifest.type
+end
+
+-- returns the type-specific params (param-name -> value)
+function Template:get_params()
+    return self.manifest.params or {}
+end
+
 -- place a single annotated part of the template, part markers are replaced with air or their replacement node
 -- options: { rotation = 0|90|180|270 }
 function Template:place_part(partname, mapblock_pos, options)
@@ -116,6 +126,13 @@ function Template:validate()
         if type(size[axis]) ~= "number" or size[axis] < 1 then
             return false, "invalid size on axis '" .. axis .. "'"
         end
+    end
+
+    if self.manifest.type ~= nil and type(self.manifest.type) ~= "string" then
+        return false, "invalid template type"
+    end
+    if self.manifest.params ~= nil and type(self.manifest.params) ~= "table" then
+        return false, "invalid template params"
     end
 
     for partname, pos in pairs(self.manifest.parts or {}) do
