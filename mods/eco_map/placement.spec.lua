@@ -51,14 +51,13 @@ mtt.register("eco_map whole template placement tracking", function(callback)
             assert(store:get(pos) == nil, core.pos_to_string(pos))
         end
         callback()
-    end):catch(function(err)
-        error(err)
-    end)
+    end):catch(callback) -- errors thrown in a promise handler are swallowed, report them to mtt
 end)
 
 mtt.register("eco_map part placement tracking", function(callback)
     local template = assert(mapblock_template.get_template("eco_nodes_street_simple"))
     local above = vector.add(slope_pos, {x=0, y=1, z=0})
+    local above_straight = vector.add(straight_pos, {x=0, y=1, z=0})
 
     template:place_part("street_slope", slope_pos, { rotation = 90 }):next(function()
         -- origin entry
@@ -91,6 +90,9 @@ mtt.register("eco_map part placement tracking", function(callback)
         local _, _, empty_text = eco_map.get_inspector_info(above)
         assert(empty_text == "no entry")
 
+        -- the mapgen tracks its terrain too and the terrain height depends on the random world seed:
+        -- clear the mapblock above to ensure that a leftover entry there comes from the part
+        mapblock_template.remove_mapblock(above_straight)
         return template:place_part("street_straight", straight_pos)
     end):next(function()
         local data = store:get(straight_pos)
@@ -98,12 +100,10 @@ mtt.register("eco_map part placement tracking", function(callback)
         assert(data.type == "street_v1")
         assert(data.part == "street_straight")
         assert(data.rotation == 0)
-        assert(store:get(vector.add(straight_pos, {x=0, y=1, z=0})) == nil)
+        assert(store:get(above_straight) == nil)
 
         mapblock_template.remove_mapblock(straight_pos)
         assert(store:get(straight_pos) == nil)
         callback()
-    end):catch(function(err)
-        error(err)
-    end)
+    end):catch(callback) -- errors thrown in a promise handler are swallowed, report them to mtt
 end)
